@@ -1,0 +1,23 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.log
+# Night-shift run logs are hackathon evidence, so keep them
+!runs/**/*.log
+
+# Local agent state
+.omega/
+.tirion/worktrees/
+.tirion/local-settings.toml
+
+# Scanner and OS files
+.scannerwork/
+.DS_Store
