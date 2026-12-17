@@ -1,0 +1,28 @@
+{
+  "name": "night-shift-crew",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An Omega agent team that fixes SonarQube issues in a separate target repo overnight.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
+    "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "test:coverage": "c8 --reporter=text --reporter=lcov --check-coverage --lines 80 --branches 80 --functions 80 npm test"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.5.0",
+    "@future-agi/omega-memory": "1.5.0",
+    "@future-agi/omega-sdk": "1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "c8": "^10.1.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
