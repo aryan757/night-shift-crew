@@ -125,11 +125,11 @@ marked FIX 1–5 or "Answered" where they apply.)
   never from the main checkout's `vision/` — the Trainer/Evaluator tool
   steps resolve `vision/`'s path from the experiment's worktree directory,
   not a fixed repo-root path. A test proves this: a worktree-local change
-  to a non-allow-listed-but-harmless marker inside `vision/train/` (e.g.,
-  a distinguishing constant) is picked up by that experiment's
-  training/eval run and does not appear when the main checkout's copy is
-  used, catching an implementation that accidentally shells out against
-  the main checkout.
+  to a harmless marker inside the allow-listed `vision/train/` (e.g., a
+  distinguishing constant) is picked up by that experiment's training/eval
+  run and does not appear when the main checkout's copy is used, catching
+  an implementation that accidentally shells out against the main
+  checkout.
 - Trainer runs with a wall-clock time limit per experiment and, on
   restart, resumes from that experiment's `last.pt` via Ultralytics'
   `resume=True`.
@@ -223,6 +223,7 @@ src/
   shift/runner.ts                           # persists night-champion state (FIX 1)
   tirion/runner.ts
   git/branch-pr.ts                           # merges on win when AUTO_MERGE=true (FIX 1); next branch from new main
+  sonarqube/client.ts                        # scan-of-exact-commit wait and project_status({ pullRequest })
   checkpoint/{shift-store.ts,experiment-store.ts}
   workflow.ts
   config/env.ts
@@ -271,12 +272,13 @@ Small, sequential; Milestone 1 already done and committed.
    by gt cm², `scale_category`, and class. `vision/train/trainer.py` +
    `resume.py`: time-limited training, resuming from `last.pt` via
    `resume=True` on restart. `vision/scripts/measure_noise.py` **(FIX
-   4)**: trains the baseline configuration twice with identical
-   settings/seed-handling as production runs allow, records the val
-   mAP50-95 delta between the two runs, and writes that delta into
-   `champion.json` as the noise floor; a startup check (and a CI test)
-   asserts `CHAMPION_MARGIN_MAP50_95 > measured_noise`, failing loudly if
-   misconfigured. Tests use a fake/tiny trainer stub (no GPU/real weights
+   4)**: trains the baseline configuration twice with two DIFFERENT seeds
+   (e.g. 42 and 43), since `deterministic=True` with the same seed can
+   give zero difference and would understate the real noise floor;
+   records the absolute val mAP50-95 delta between the two runs, and
+   writes that delta into `champion.json` as the noise floor; a startup
+   check (and a CI test) asserts `CHAMPION_MARGIN_MAP50_95 >
+   measured_noise`, failing loudly if misconfigured. Tests use a fake/tiny trainer stub (no GPU/real weights
    needed): a killed-and-restarted run continues from its recorded epoch;
    the evaluator's grouped error report is schema-stable; the noise
    script's margin-vs-noise assertion fails on a deliberately too-small
@@ -394,9 +396,12 @@ Small, sequential; Milestone 1 already done and committed.
     `AUTO_MERGE`'s demo-vs-default distinction, `VISION_PYTHON`,
     `BUSI_ZIP_PATH`/`BUSI_XLSX_PATH`), BUSI-WHU CC BY 4.0 credit,
     research-demo/not-a-medical-device framing, the SonarQube Automatic
-    Analysis prerequisite, and a short note on the allow-list (what
-    Tirion may and may not touch) and the merge-forward-on-win semantics
-    used for the demo.
+    Analysis prerequisite, a short note on the allow-list (what Tirion may
+    and may not touch) and the merge-forward-on-win semantics used for the
+    demo, a list of every AI tool used to build the project (Tirion as
+    the main builder, plus Claude Code for research, setup, and review),
+    and documentation of how to run the pull-the-plug (kill and resume)
+    test.
 
 ## Open implementation defaults (stated rather than blocking)
 
