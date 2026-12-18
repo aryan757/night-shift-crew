@@ -18,6 +18,14 @@ coverage/
 .tirion/worktrees/
 .tirion/local-settings.toml
 
+# Python (vision/)
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
 # Scanner and OS files
 .scannerwork/
 .DS_Store

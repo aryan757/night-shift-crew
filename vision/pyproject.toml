@@ -1,0 +1,20 @@
+[tool.pytest.ini_options]
+# "." here is this file's own directory (vision/), run from inside it, so
+# "dataprep", "eval", "train", etc. (added in later milestones) import as
+# top-level packages without installing this project — matching how the
+# TypeScript tool steps invoke it as a plain script directory, never as a
+# pip-installed package.
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["."]
+omit = ["tests/*"]
+
+[tool.coverage.report]
+fail_under = 80
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+]

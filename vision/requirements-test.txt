@@ -1,0 +1,9 @@
+# Light dependencies for data prep + tests. Never torch or ultralytics:
+# those are installed separately (already present in the project's own
+# venv for training/eval milestones) and CI's test job must not need them.
+pytest
+pytest-cov
+numpy
+scipy
+pillow
+openpyxl
