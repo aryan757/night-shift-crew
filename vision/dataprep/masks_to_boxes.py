@@ -62,8 +62,8 @@ def boxes_from_mask(
 
         row_has_pixel = np.any(region_mask, axis=1)
         col_has_pixel = np.any(region_mask, axis=0)
-        y_indices = np.where(row_has_pixel)[0]
-        x_indices = np.where(col_has_pixel)[0]
+        (y_indices,) = np.nonzero(row_has_pixel)
+        (x_indices,) = np.nonzero(col_has_pixel)
         y_min, y_max = int(y_indices[0]), int(y_indices[-1])
         x_min, x_max = int(x_indices[0]), int(x_indices[-1])
 

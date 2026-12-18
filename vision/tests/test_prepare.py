@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from common.safe_paths import PathEscapesAllowedRootsError
 from conftest import make_region_mask, write_busi_zip, write_xlsx
 from dataprep.checksums import ChecksumMismatchError, sha256_of
 from dataprep.prepare import convert_dataset
@@ -47,8 +48,8 @@ def _tiny_dataset(tmp_path):
 
 def test_a_checksum_mismatch_raises_before_any_conversion_runs(tmp_path):
     zip_path, xlsx_path = _tiny_dataset(tmp_path)
-    real_zip_sha256 = sha256_of(zip_path)
-    real_xlsx_sha256 = sha256_of(xlsx_path)
+    real_zip_sha256 = sha256_of(zip_path, allowed_roots=[tmp_path])
+    real_xlsx_sha256 = sha256_of(xlsx_path, allowed_roots=[tmp_path])
 
     data_dir = tmp_path / "yolo_out"
     split_json_path = tmp_path / "data" / "split.json"
@@ -61,6 +62,7 @@ def test_a_checksum_mismatch_raises_before_any_conversion_runs(tmp_path):
             split_json_path=split_json_path,
             zip_sha256="0" * 64,  # deliberately wrong
             xlsx_sha256=real_xlsx_sha256,
+            allowed_roots=[tmp_path],
         )
 
     # Nothing was written: no extraction, no split file, no YOLO tree.
@@ -70,7 +72,7 @@ def test_a_checksum_mismatch_raises_before_any_conversion_runs(tmp_path):
 
 def test_a_bad_xlsx_checksum_also_raises_before_conversion(tmp_path):
     zip_path, xlsx_path = _tiny_dataset(tmp_path)
-    real_zip_sha256 = sha256_of(zip_path)
+    real_zip_sha256 = sha256_of(zip_path, allowed_roots=[tmp_path])
 
     data_dir = tmp_path / "yolo_out"
     split_json_path = tmp_path / "data" / "split.json"
@@ -83,6 +85,7 @@ def test_a_bad_xlsx_checksum_also_raises_before_conversion(tmp_path):
             split_json_path=split_json_path,
             zip_sha256=real_zip_sha256,
             xlsx_sha256="0" * 64,  # deliberately wrong
+            allowed_roots=[tmp_path],
         )
 
     assert not data_dir.exists()
@@ -93,8 +96,8 @@ def test_the_full_pipeline_converts_masks_splits_by_patient_and_writes_yolo_file
     tmp_path,
 ):
     zip_path, xlsx_path = _tiny_dataset(tmp_path)
-    real_zip_sha256 = sha256_of(zip_path)
-    real_xlsx_sha256 = sha256_of(xlsx_path)
+    real_zip_sha256 = sha256_of(zip_path, allowed_roots=[tmp_path])
+    real_xlsx_sha256 = sha256_of(xlsx_path, allowed_roots=[tmp_path])
 
     data_dir = tmp_path / "yolo_out"
     split_json_path = tmp_path / "data" / "split.json"
@@ -106,6 +109,7 @@ def test_the_full_pipeline_converts_masks_splits_by_patient_and_writes_yolo_file
         split_json_path=split_json_path,
         zip_sha256=real_zip_sha256,
         xlsx_sha256=real_xlsx_sha256,
+        allowed_roots=[tmp_path],
     )
 
     assert summary["total_images"] == 4
@@ -155,3 +159,90 @@ def test_the_full_pipeline_converts_masks_splits_by_patient_and_writes_yolo_file
     # converted images/labels tree and the extraction scratch dir exist.
     assert not (data_dir / "BUSI-WHU.zip").exists()
     assert not (data_dir / "Patient_infos_BUSI-WHU.xlsx").exists()
+
+
+def test_convert_dataset_rejects_a_data_dir_outside_the_allowed_roots(tmp_path):
+    zip_path, xlsx_path = _tiny_dataset(tmp_path)
+    real_zip_sha256 = sha256_of(zip_path, allowed_roots=[tmp_path])
+    real_xlsx_sha256 = sha256_of(xlsx_path, allowed_roots=[tmp_path])
+
+    # "trusted" is the only allowed root; data_dir sits outside it, in the
+    # same tmp_path but a sibling directory, so it must be rejected before
+    # any checksum is even read.
+    trusted = tmp_path / "trusted"
+    trusted.mkdir()
+    data_dir = tmp_path / "untrusted_out"
+    split_json_path = trusted / "data" / "split.json"
+
+    with pytest.raises(PathEscapesAllowedRootsError):
+        convert_dataset(
+            zip_path=zip_path,
+            xlsx_path=xlsx_path,
+            data_dir=data_dir,
+            split_json_path=split_json_path,
+            zip_sha256=real_zip_sha256,
+            xlsx_sha256=real_xlsx_sha256,
+            allowed_roots=[trusted],
+        )
+    assert not data_dir.exists()
+
+
+def test_convert_dataset_rejects_a_split_json_path_that_escapes_via_dot_dot(tmp_path):
+    zip_path, xlsx_path = _tiny_dataset(tmp_path)
+    real_zip_sha256 = sha256_of(zip_path, allowed_roots=[tmp_path])
+    real_xlsx_sha256 = sha256_of(xlsx_path, allowed_roots=[tmp_path])
+
+    trusted = tmp_path / "trusted"
+    trusted.mkdir()
+    data_dir = trusted / "yolo_out"
+    escaping_split_json = trusted / ".." / "escape.json"
+
+    with pytest.raises(PathEscapesAllowedRootsError):
+        convert_dataset(
+            zip_path=zip_path,
+            xlsx_path=xlsx_path,
+            data_dir=data_dir,
+            split_json_path=escaping_split_json,
+            zip_sha256=real_zip_sha256,
+            xlsx_sha256=real_xlsx_sha256,
+            allowed_roots=[trusted],
+        )
+    assert not (tmp_path / "escape.json").exists()
+
+
+def test_convert_dataset_rejects_a_zip_with_a_zip_slip_member(tmp_path):
+    # A member whose name tries to escape the extraction directory must be
+    # rejected before any file from the archive is written, and must not
+    # leave any file written outside data_dir.
+    mask = make_region_mask(16, 16, [(3, 3, 12, 12)])
+    zip_path = tmp_path / "BUSI-WHU.zip"
+    write_busi_zip(zip_path, {"00001.bmp": mask}, {"00001.bmp": mask})
+
+    # Inject a zip-slip member directly, since write_busi_zip only ever
+    # writes well-formed names.
+    import zipfile
+
+    with zipfile.ZipFile(zip_path, "a") as archive:
+        archive.writestr("../../evil.txt", "pwned")
+
+    xlsx_path = tmp_path / "Patient_infos_BUSI-WHU.xlsx"
+    write_xlsx(xlsx_path, [("00001", 0, "00001.bmp", 100, "80-120", 1.0)])
+
+    from common.safe_paths import UnsafeArchiveMemberError
+
+    data_dir = tmp_path / "yolo_out"
+    split_json_path = tmp_path / "data" / "split.json"
+
+    with pytest.raises(UnsafeArchiveMemberError):
+        convert_dataset(
+            zip_path=zip_path,
+            xlsx_path=xlsx_path,
+            data_dir=data_dir,
+            split_json_path=split_json_path,
+            zip_sha256=sha256_of(zip_path, allowed_roots=[tmp_path]),
+            xlsx_sha256=sha256_of(xlsx_path, allowed_roots=[tmp_path]),
+            allowed_roots=[tmp_path],
+        )
+
+    assert not (tmp_path / "evil.txt").exists()
+    assert not (tmp_path.parent / "evil.txt").exists()

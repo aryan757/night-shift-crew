@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import pytest
+
+from common.safe_paths import PathEscapesAllowedRootsError
 from dataprep.patient_info import ImageRecord
 from dataprep.patient_split import (
     SPLIT_SEED,
@@ -138,7 +141,7 @@ def test_write_and_read_split_json_round_trips_image_names_only(tmp_path):
     split = split_patients(records)
 
     path = tmp_path / "data" / "split.json"
-    write_split_json(split, path)
+    write_split_json(split, path, allowed_roots=[tmp_path])
 
     raw = path.read_text(encoding="utf-8")
     import json
@@ -152,3 +155,33 @@ def test_write_and_read_split_json_round_trips_image_names_only(tmp_path):
 
     round_tripped = read_split_json(path)
     assert round_tripped.as_dict() == split.as_dict()
+
+
+def test_write_split_json_rejects_a_path_outside_the_allowed_roots(tmp_path):
+    patients = _many_patients(4, cls=0, prefix="b")
+    records = _records_for(patients)
+    split = split_patients(records)
+
+    trusted = tmp_path / "trusted"
+    trusted.mkdir()
+    outside = tmp_path / "outside" / "split.json"
+
+    with pytest.raises(PathEscapesAllowedRootsError):
+        write_split_json(split, outside, allowed_roots=[trusted])
+    assert not outside.exists()
+
+
+def test_write_split_json_rejects_a_dot_dot_path_that_escapes_the_allowed_root(
+    tmp_path,
+):
+    patients = _many_patients(4, cls=0, prefix="b")
+    records = _records_for(patients)
+    split = split_patients(records)
+
+    trusted = tmp_path / "trusted"
+    trusted.mkdir()
+    escaping_path = trusted / ".." / "escape.json"
+
+    with pytest.raises(PathEscapesAllowedRootsError):
+        write_split_json(split, escaping_path, allowed_roots=[trusted])
+    assert not (tmp_path / "escape.json").exists()

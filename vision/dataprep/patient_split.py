@@ -14,6 +14,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
+from common import safe_paths
+
 from .patient_info import ImageRecord
 
 SPLIT_SEED = 42
@@ -99,11 +101,16 @@ def split_patients(
     return PatientSplit(train=result["train"], val=result["val"], test=result["test"])
 
 
-def write_split_json(split: PatientSplit, path: Path) -> None:
-    """Writes the committed split file: image names only, no patient ids."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as handle:
+def write_split_json(split: PatientSplit, path: Path, allowed_roots) -> None:
+    """Writes the committed split file: image names only, no patient ids.
+
+    `path` is resolved and checked against `allowed_roots` before its
+    parent directory is created or the file is opened for writing; see
+    common.safe_paths.require_within_allowed_roots.
+    """
+    resolved = safe_paths.require_within_allowed_roots(path, allowed_roots)
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    with resolved.open("w", encoding="utf-8") as handle:
         json.dump(split.as_dict(), handle, indent=2, sort_keys=True)
         handle.write("\n")
 

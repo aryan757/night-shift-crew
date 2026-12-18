@@ -11,6 +11,8 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+from common import safe_paths
+
 
 class ChecksumMismatchError(Exception):
     """Raised when a file's sha256 does not match the expected value."""
@@ -24,21 +26,27 @@ class ChecksumMismatchError(Exception):
         )
 
 
-def sha256_of(path: Path, chunk_size: int = 1 << 20) -> str:
-    """Returns the lowercase hex sha256 digest of the file at `path`."""
+def sha256_of(path: Path, allowed_roots, chunk_size: int = 1 << 20) -> str:
+    """Returns the lowercase hex sha256 digest of the file at `path`.
+
+    `path` is resolved and checked against `allowed_roots` before it is
+    ever opened; see common.safe_paths.require_within_allowed_roots.
+    """
+    resolved = safe_paths.require_within_allowed_roots(path, allowed_roots)
     digest = hashlib.sha256()
-    with Path(path).open("rb") as handle:
+    with resolved.open("rb") as handle:
         for chunk in iter(lambda: handle.read(chunk_size), b""):
             digest.update(chunk)
     return digest.hexdigest()
 
 
-def verify_checksum(path: Path, expected_sha256: str) -> None:
+def verify_checksum(path: Path, expected_sha256: str, allowed_roots) -> None:
     """Raises ChecksumMismatchError if `path`'s sha256 does not match.
 
     Comparison is case-insensitive; `expected_sha256` may be given in
-    either case.
+    either case. `path` is validated against `allowed_roots` (see
+    sha256_of) before it is opened.
     """
-    actual = sha256_of(path)
+    actual = sha256_of(path, allowed_roots)
     if actual.lower() != expected_sha256.lower():
         raise ChecksumMismatchError(Path(path), expected_sha256.lower(), actual)

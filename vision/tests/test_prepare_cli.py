@@ -56,8 +56,12 @@ def test_main_succeeds_end_to_end_via_its_own_cli_argument_wiring(
     # needing the real BUSI-WHU files.
     import dataprep.prepare as prepare_module
 
-    monkeypatch.setattr(prepare_module, "BUSI_ZIP_SHA256", sha256_of(zip_path))
-    monkeypatch.setattr(prepare_module, "BUSI_XLSX_SHA256", sha256_of(xlsx_path))
+    monkeypatch.setattr(
+        prepare_module, "BUSI_ZIP_SHA256", sha256_of(zip_path, allowed_roots=[tmp_path])
+    )
+    monkeypatch.setattr(
+        prepare_module, "BUSI_XLSX_SHA256", sha256_of(xlsx_path, allowed_roots=[tmp_path])
+    )
     monkeypatch.setenv("BUSI_ZIP_PATH", str(zip_path))
     monkeypatch.setenv("BUSI_XLSX_PATH", str(xlsx_path))
 

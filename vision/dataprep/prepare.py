@@ -14,9 +14,10 @@ import argparse
 import json
 import os
 import sys
-import zipfile
 from collections import Counter
 from pathlib import Path
+
+from common import safe_paths
 
 from . import checksums
 from .masks_to_boxes import boxes_from_mask_file
@@ -37,9 +38,11 @@ DEFAULT_SPLIT_JSON = REPO_ROOT / "data" / "split.json"
 
 
 def extract_dataset(zip_path: Path, dest_dir: Path) -> None:
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(zip_path) as archive:
-        archive.extractall(dest_dir)
+    """Extracts `zip_path` into `dest_dir`, rejecting any archive member
+    whose resolved target would land outside `dest_dir` (zip-slip); see
+    common.safe_paths.safe_extract.
+    """
+    safe_paths.safe_extract(zip_path, dest_dir)
 
 
 def mask_path_for(img_name: str, extracted_dir: Path) -> Path:
@@ -58,10 +61,20 @@ def convert_dataset(
     split_json_path: Path,
     zip_sha256: str | None = None,
     xlsx_sha256: str | None = None,
+    allowed_roots: list[Path] | None = None,
 ) -> dict:
     """Verifies both checksums, extracts the zip, converts every mask to
     YOLO boxes, writes the YOLO-format dataset to `data_dir`, and writes
     the committed split file to `split_json_path`.
+
+    Every CLI/env-supplied path (`zip_path`, `xlsx_path`, `data_dir`,
+    `split_json_path`) is resolved and checked against `allowed_roots`
+    before anything is opened or written; see
+    common.safe_paths.require_within_allowed_roots. `allowed_roots`
+    defaults to common.safe_paths.default_allowed_roots() (VISION_DATA_DIR,
+    VISION_WORK_DIR, the folders containing BUSI_ZIP_PATH/BUSI_XLSX_PATH,
+    and the repo's data/ folder) when not given explicitly; tests pass
+    their own tmp_path-based roots.
 
     Checksums are verified before anything else runs, so a mismatch
     raises checksums.ChecksumMismatchError before the zip is ever opened
@@ -80,12 +93,23 @@ def convert_dataset(
     zip_sha256 = zip_sha256 if zip_sha256 is not None else BUSI_ZIP_SHA256
     xlsx_sha256 = xlsx_sha256 if xlsx_sha256 is not None else BUSI_XLSX_SHA256
 
-    checksums.verify_checksum(zip_path, zip_sha256)
-    checksums.verify_checksum(xlsx_path, xlsx_sha256)
+    roots = (
+        list(allowed_roots)
+        if allowed_roots is not None
+        else safe_paths.default_allowed_roots()
+    )
+
+    zip_path = safe_paths.require_within_allowed_roots(zip_path, roots)
+    xlsx_path = safe_paths.require_within_allowed_roots(xlsx_path, roots)
+    data_dir = safe_paths.require_within_allowed_roots(data_dir, roots)
+    split_json_path = safe_paths.require_within_allowed_roots(split_json_path, roots)
+
+    checksums.verify_checksum(zip_path, zip_sha256, allowed_roots=roots)
+    checksums.verify_checksum(xlsx_path, xlsx_sha256, allowed_roots=roots)
 
     records = load_patient_info(xlsx_path)
     split = split_patients(records)
-    write_split_json(split, split_json_path)
+    write_split_json(split, split_json_path, allowed_roots=roots)
 
     extracted_dir = data_dir / "_extracted"
     extract_dataset(zip_path, extracted_dir)
