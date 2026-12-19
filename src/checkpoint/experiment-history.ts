@@ -18,6 +18,10 @@ export interface ExperimentHistoryEntry {
   readonly rationale: string;
   readonly proposedAt: string;
   readonly outcome: ExperimentOutcome;
+  /** A short free-text note on how this experiment was carried out, when it was not the ordinary
+   * Tirion path -- e.g. "fallback: no Tirion" when Tirion was unavailable and the crew wrote the
+   * catalogue settings directly instead (see src/fixer/fallback.ts). Absent on the ordinary path. */
+  readonly note?: string;
 }
 
 /** How many of a cluster's most recent experiments must all be rejected before a new proposal
