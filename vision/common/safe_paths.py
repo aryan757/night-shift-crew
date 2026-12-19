@@ -22,6 +22,11 @@ from pathlib import Path
 # REPO_ROOT, since both files sit two directories under vision/.
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REPO_DATA_DIR = REPO_ROOT / "data"
+# champion.json sits at the repo root, not under data/, but is a single
+# known file every allowed caller may read and update (never a whole-repo
+# root): the noise-measurement and, later, champion/baseline writers
+# need it explicitly allowed.
+REPO_CHAMPION_JSON = REPO_ROOT / "champion.json"
 
 
 class PathEscapesAllowedRootsError(ValueError):
@@ -73,7 +78,7 @@ def default_allowed_roots() -> list[Path]:
     variable is set. Used whenever a caller does not supply its own
     `allowed_roots` list explicitly.
     """
-    roots: list[Path] = [REPO_DATA_DIR]
+    roots: list[Path] = [REPO_DATA_DIR, REPO_CHAMPION_JSON]
     for env_name in ("VISION_DATA_DIR", "VISION_WORK_DIR"):
         value = os.environ.get(env_name)
         if value:

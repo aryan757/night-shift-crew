@@ -68,6 +68,11 @@ def test_default_allowed_roots_always_includes_the_repo_data_dir():
     assert any(root.name == "data" for root in roots)
 
 
+def test_default_allowed_roots_always_includes_champion_json():
+    roots = default_allowed_roots()
+    assert any(root.name == "champion.json" for root in roots)
+
+
 def test_default_allowed_roots_picks_up_env_vars(tmp_path, monkeypatch):
     data_dir = tmp_path / "yolo_v1"
     work_dir = tmp_path / "work"
@@ -91,7 +96,7 @@ def test_default_allowed_roots_omits_unset_env_vars(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
     roots = default_allowed_roots()
-    assert len(roots) == 1  # only the repo's data/ folder
+    assert len(roots) == 2  # the repo's data/ folder and champion.json, always
 
 
 def _write_zip_with_members(zip_path, members: dict[str, bytes]) -> None:
