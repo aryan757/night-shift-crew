@@ -27,7 +27,7 @@ from typing import Callable
 from common import safe_paths
 from eval.evaluate import ValFn, run_evaluation
 from train.config import ExperimentConfig
-from train.trainer import TrainFn, train_experiment
+from train.trainer import DownloadFn, TrainFn, train_experiment
 
 SEED_A = 42
 SEED_B = 43
@@ -48,6 +48,7 @@ def measure_noise(
     experiment_id_prefix: str = "noise-measurement",
     train_fn: TrainFn | None = None,
     val_fn: ValFn | None = None,
+    download_fn: DownloadFn | None = None,
 ) -> dict:
     """Trains `config` under seeds 42 and 43 and returns the measured
     noise. See module docstring for why two different seeds are used.
@@ -62,11 +63,15 @@ def measure_noise(
             work_dir=work_dir,
             allowed_roots=allowed_roots,
             train_fn=train_fn,
+            download_fn=download_fn,
         )
         eval_summary = run_evaluation(
             model_path=Path(train_summary["best_pt"]),
             data_yaml_path=data_yaml_path,
+            work_dir=work_dir,
+            run_id=experiment_id,
             allowed_roots=allowed_roots,
+            device=config.device,
             split="val",
             val_fn=val_fn,
         )

@@ -76,18 +76,79 @@ def test_run_evaluation_defaults_to_val_split(tmp_path):
 
     seen_splits = []
 
-    def fake_val_fn(*, model_path, data_yaml_path, split):
+    def fake_val_fn(*, model_path, data_yaml_path, split, device, output_dir):
         seen_splits.append(split)
         return {"overall": {"precision": 1, "recall": 1, "map50": 1, "map50_95": 1}, "per_class": {}}
 
     result = run_evaluation(
         model_path=model_path,
         data_yaml_path=data_yaml_path,
+        work_dir=tmp_path,
+        run_id="exp-001",
         allowed_roots=[tmp_path],
         val_fn=fake_val_fn,
     )
     assert seen_splits == ["val"]
     assert result["split"] == "val"
+
+
+def test_run_evaluation_passes_an_explicit_device_and_output_dir_under_work_dir(
+    tmp_path,
+):
+    # Regression: evaluation must never depend on Ultralytics' own global
+    # settings (on the machine this was smoke tested on, those pointed
+    # at an unrelated project's folder) for either the device or where
+    # its output is written.
+    model_path = tmp_path / "best.pt"
+    model_path.write_bytes(b"fake")
+    data_yaml_path = tmp_path / "data.yaml"
+    data_yaml_path.write_text("path: x\n")
+
+    seen = {}
+
+    def fake_val_fn(*, model_path, data_yaml_path, split, device, output_dir):
+        seen["device"] = device
+        seen["output_dir"] = output_dir
+        return {"overall": {}, "per_class": {}}
+
+    result = run_evaluation(
+        model_path=model_path,
+        data_yaml_path=data_yaml_path,
+        work_dir=tmp_path,
+        run_id="exp-005",
+        allowed_roots=[tmp_path],
+        device="cpu",
+        val_fn=fake_val_fn,
+    )
+
+    assert seen["device"] == "cpu"
+    assert seen["output_dir"] == tmp_path / "eval" / "exp-005"
+    assert seen["output_dir"].is_relative_to(tmp_path)
+    assert result["device"] == "cpu"
+    assert result["output_dir"] == str(tmp_path / "eval" / "exp-005")
+
+
+def test_run_evaluation_defaults_device_to_mps(tmp_path):
+    model_path = tmp_path / "best.pt"
+    model_path.write_bytes(b"fake")
+    data_yaml_path = tmp_path / "data.yaml"
+    data_yaml_path.write_text("path: x\n")
+
+    seen_devices = []
+
+    def fake_val_fn(*, model_path, data_yaml_path, split, device, output_dir):
+        seen_devices.append(device)
+        return {"overall": {}, "per_class": {}}
+
+    run_evaluation(
+        model_path=model_path,
+        data_yaml_path=data_yaml_path,
+        work_dir=tmp_path,
+        run_id="exp-006",
+        allowed_roots=[tmp_path],
+        val_fn=fake_val_fn,
+    )
+    assert seen_devices == ["mps"]
 
 
 def test_run_evaluation_uses_the_test_split_only_when_explicitly_asked(tmp_path):
@@ -98,13 +159,15 @@ def test_run_evaluation_uses_the_test_split_only_when_explicitly_asked(tmp_path)
 
     seen_splits = []
 
-    def fake_val_fn(*, model_path, data_yaml_path, split):
+    def fake_val_fn(*, model_path, data_yaml_path, split, device, output_dir):
         seen_splits.append(split)
         return {"overall": {}, "per_class": {}}
 
     run_evaluation(
         model_path=model_path,
         data_yaml_path=data_yaml_path,
+        work_dir=tmp_path,
+        run_id="exp-002",
         allowed_roots=[tmp_path],
         split="test",
         val_fn=fake_val_fn,
@@ -122,6 +185,8 @@ def test_run_evaluation_rejects_an_invalid_split(tmp_path):
         run_evaluation(
             model_path=model_path,
             data_yaml_path=data_yaml_path,
+            work_dir=tmp_path,
+            run_id="exp-003",
             allowed_roots=[tmp_path],
             split="bogus",
             val_fn=lambda **_kwargs: {},
@@ -140,9 +205,32 @@ def test_run_evaluation_rejects_a_model_path_outside_the_allowed_roots(tmp_path)
         run_evaluation(
             model_path=untrusted_model,
             data_yaml_path=data_yaml_path,
+            work_dir=trusted,
+            run_id="exp-004",
             allowed_roots=[trusted],
             val_fn=lambda **_kwargs: {},
         )
+
+
+def test_run_evaluation_rejects_a_work_dir_outside_the_allowed_roots(tmp_path):
+    trusted = tmp_path / "trusted"
+    trusted.mkdir()
+    model_path = trusted / "best.pt"
+    model_path.write_bytes(b"fake")
+    data_yaml_path = trusted / "data.yaml"
+    data_yaml_path.write_text("path: x\n")
+    untrusted_work_dir = tmp_path / "untrusted"
+
+    with pytest.raises(PathEscapesAllowedRootsError):
+        run_evaluation(
+            model_path=model_path,
+            data_yaml_path=data_yaml_path,
+            work_dir=untrusted_work_dir,
+            run_id="exp-007",
+            allowed_roots=[trusted],
+            val_fn=lambda **_kwargs: {},
+        )
+    assert not untrusted_work_dir.exists()
 
 
 def test_main_wires_arguments_and_prints_json(tmp_path, capsys, monkeypatch):
@@ -159,8 +247,40 @@ def test_main_wires_arguments_and_prints_json(tmp_path, capsys, monkeypatch):
     data_yaml_path.write_text("path: x\n")
 
     exit_code = main(
-        ["--model-path", str(model_path), "--data-yaml", str(data_yaml_path), "--split", "test"]
+        [
+            "--model-path",
+            str(model_path),
+            "--data-yaml",
+            str(data_yaml_path),
+            "--run-id",
+            "exp-008",
+            "--work-dir",
+            str(tmp_path / "work"),
+            "--split",
+            "test",
+        ]
     )
     assert exit_code == 0
     printed = json.loads(capsys.readouterr().out)
     assert printed["split"] == "test"
+
+
+def test_main_errors_without_work_dir(monkeypatch, tmp_path):
+    monkeypatch.delenv("VISION_WORK_DIR", raising=False)
+    model_path = tmp_path / "best.pt"
+    model_path.write_bytes(b"fake")
+    data_yaml_path = tmp_path / "data.yaml"
+    data_yaml_path.write_text("path: x\n")
+
+    with pytest.raises(SystemExit) as excinfo:
+        main(
+            [
+                "--model-path",
+                str(model_path),
+                "--data-yaml",
+                str(data_yaml_path),
+                "--run-id",
+                "exp-009",
+            ]
+        )
+    assert excinfo.value.code == 2

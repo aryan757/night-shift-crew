@@ -7,6 +7,8 @@ import pytest
 from common.safe_paths import PathEscapesAllowedRootsError
 from train.config import ExperimentConfig
 from train.trainer import (
+    TimeLimitGuard,
+    _FakeTrainer,
     best_checkpoint_path,
     experiment_dir,
     last_checkpoint_path,
@@ -15,6 +17,16 @@ from train.trainer import (
     results_csv_path,
     train_experiment,
 )
+from train.weights import weights_dir as weights_dir_path
+
+
+def _fake_download_fn(calls):
+    def download_fn(model_name, target):
+        calls.append(model_name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"fake-pretrained-weights")
+
+    return download_fn
 
 
 def _fake_train_fn(calls):
@@ -67,6 +79,7 @@ def test_train_experiment_runs_fresh_and_returns_a_summary(tmp_path):
     data_yaml_path.write_text("path: x\n")
     work_dir = tmp_path / "work"
 
+    download_calls = []
     summary = train_experiment(
         experiment_id="exp-001",
         config=ExperimentConfig(epochs=5),
@@ -74,11 +87,18 @@ def test_train_experiment_runs_fresh_and_returns_a_summary(tmp_path):
         work_dir=work_dir,
         allowed_roots=[tmp_path],
         train_fn=_fake_train_fn(calls),
+        download_fn=_fake_download_fn(download_calls),
     )
 
     assert len(calls) == 1
     assert calls[0]["resume"] is False
     assert calls[0]["config"]["epochs"] == 5
+    # The pretrained weight was resolved to an absolute path under
+    # VISION_WORK_DIR/weights/, downloaded there (not the current
+    # directory, and not wherever Ultralytics' own global settings
+    # might otherwise point).
+    assert download_calls == [ExperimentConfig().model]
+    assert calls[0]["model_source"] == str(weights_dir_path(work_dir) / ExperimentConfig().model)
     assert summary["experiment_id"] == "exp-001"
     assert summary["resumed"] is False
     assert summary["last_pt"].endswith("last.pt")
@@ -91,6 +111,7 @@ def test_train_experiment_resumes_on_a_second_call_for_the_same_experiment(tmp_p
     data_yaml_path.write_text("path: x\n")
     work_dir = tmp_path / "work"
     train_fn = _fake_train_fn(calls)
+    download_fn = _fake_download_fn([])
 
     train_experiment(
         experiment_id="exp-002",
@@ -99,6 +120,7 @@ def test_train_experiment_resumes_on_a_second_call_for_the_same_experiment(tmp_p
         work_dir=work_dir,
         allowed_roots=[tmp_path],
         train_fn=train_fn,
+        download_fn=download_fn,
     )
     summary = train_experiment(
         experiment_id="exp-002",
@@ -107,6 +129,7 @@ def test_train_experiment_resumes_on_a_second_call_for_the_same_experiment(tmp_p
         work_dir=work_dir,
         allowed_roots=[tmp_path],
         train_fn=train_fn,
+        download_fn=download_fn,
     )
 
     assert len(calls) == 2
@@ -150,6 +173,65 @@ def test_train_experiment_rejects_a_data_yaml_outside_the_allowed_roots(tmp_path
             allowed_roots=[trusted],
             train_fn=_fake_train_fn([]),
         )
+
+
+def test_time_limit_guard_stops_training_once_the_limit_is_exceeded():
+    clock_values = iter([0.0, 10.0, 25.0])  # on_train_start, epoch 1, epoch 2
+    guard = TimeLimitGuard(limit_minutes=20.0 / 60.0, clock=lambda: next(clock_values))
+    trainer = _FakeTrainer()
+
+    guard.on_train_start(trainer)
+    assert trainer.stop is False
+    assert guard.hit is False
+
+    guard.on_train_epoch_end(trainer)  # elapsed 10s < 20s limit
+    assert trainer.stop is False
+    assert guard.hit is False
+
+    guard.on_train_epoch_end(trainer)  # elapsed 25s >= 20s limit
+    assert trainer.stop is True
+    assert guard.hit is True
+
+
+def test_time_limit_guard_does_not_stop_training_within_the_limit():
+    clock_values = iter([0.0, 5.0, 10.0, 15.0])
+    guard = TimeLimitGuard(limit_minutes=1.0, clock=lambda: next(clock_values))
+    trainer = _FakeTrainer()
+
+    guard.on_train_start(trainer)
+    for _ in range(3):
+        guard.on_train_epoch_end(trainer)
+
+    assert trainer.stop is False
+    assert guard.hit is False
+
+
+def test_time_limit_guard_starts_its_own_clock_if_on_train_start_never_fired():
+    # Some callers might only register on_train_epoch_end; the guard must
+    # not treat a missing on_train_start as an already-expired limit.
+    clock_values = iter([100.0, 100.0])
+    guard = TimeLimitGuard(limit_minutes=1.0, clock=lambda: next(clock_values))
+    trainer = _FakeTrainer()
+
+    guard.on_train_epoch_end(trainer)
+    assert trainer.stop is False
+    assert guard.hit is False
+
+
+def test_time_limit_guard_register_adds_both_callbacks():
+    class _FakeModel:
+        def __init__(self):
+            self.registered = {}
+
+        def add_callback(self, event, func):
+            self.registered[event] = func
+
+    guard = TimeLimitGuard(limit_minutes=1.0)
+    model = _FakeModel()
+    guard.register(model)
+
+    assert model.registered["on_train_start"] == guard.on_train_start
+    assert model.registered["on_train_epoch_end"] == guard.on_train_epoch_end
 
 
 def test_path_helpers_build_consistent_paths(tmp_path):

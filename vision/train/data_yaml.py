@@ -8,6 +8,10 @@ repo, pointing at VISION_DATA_DIR's own image folders.
 
 from __future__ import annotations
 
+import argparse
+import json
+import os
+import sys
 from pathlib import Path
 
 from common import safe_paths
@@ -59,3 +63,34 @@ def generate_data_yaml(
     target.write_text(data_yaml_text(resolved_data_dir), encoding="utf-8")
 
     return target
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entry point: `python -m train.data_yaml`. Prints one JSON
+    object to stdout, like every other vision/ tool script.
+    """
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--work-dir", type=Path, default=os.environ.get("VISION_WORK_DIR")
+    )
+    parser.add_argument(
+        "--data-dir", type=Path, default=os.environ.get("VISION_DATA_DIR")
+    )
+    args = parser.parse_args(argv)
+
+    if args.work_dir is None:
+        parser.error("--work-dir or VISION_WORK_DIR is required")
+    if args.data_dir is None:
+        parser.error("--data-dir or VISION_DATA_DIR is required")
+
+    target = generate_data_yaml(
+        work_dir=args.work_dir,
+        data_dir=args.data_dir,
+        allowed_roots=safe_paths.default_allowed_roots(),
+    )
+    print(json.dumps({"data_yaml_path": str(target)}, indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())

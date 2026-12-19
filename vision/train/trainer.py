@@ -14,14 +14,71 @@ import argparse
 import json
 import os
 import sys
+import time as time_module
 from pathlib import Path
 from typing import Callable
 
 from common import safe_paths
 
+from . import weights as weights_module
 from .config import ExperimentConfig
 
 TrainFn = Callable[..., dict]
+DownloadFn = weights_module.DownloadFn
+
+
+class TimeLimitGuard:
+    """Enforces `time_limit_minutes` as a safety cap via Ultralytics
+    training callbacks, not Ultralytics' own `time` training argument.
+
+    A real smoke run found that Ultralytics 8.4.247's `time` argument
+    *overrides* `epochs` rather than merely capping it: a run given
+    epochs=2, time=0.025h (90s) trained 7 epochs, not 2. `epochs` must
+    stay the number of epochs actually requested, so this project never
+    passes `time=` to `model.train()`; instead this guard registers on
+    `on_train_start` and `on_train_epoch_end`, and sets `trainer.stop =
+    True` once wall-clock time since `on_train_start` exceeds the
+    limit, exactly like Ultralytics' own early-stopping mechanism
+    (`EarlyStopping` also sets `trainer.stop`).
+    """
+
+    def __init__(
+        self,
+        limit_minutes: float,
+        clock: Callable[[], float] = time_module.monotonic,
+    ) -> None:
+        self.limit_seconds = max(0.0, limit_minutes) * 60.0
+        self.clock = clock
+        self.start_time: float | None = None
+        self.hit = False
+
+    def on_train_start(self, trainer) -> None:
+        self.start_time = self.clock()
+
+    def on_train_epoch_end(self, trainer) -> None:
+        if self.start_time is None:
+            # on_train_start was never fired before this callback; start
+            # the clock now rather than treat the limit as already hit.
+            self.start_time = self.clock()
+            return
+        elapsed = self.clock() - self.start_time
+        if elapsed >= self.limit_seconds:
+            trainer.stop = True
+            self.hit = True
+
+    def register(self, model) -> None:
+        model.add_callback("on_train_start", self.on_train_start)
+        model.add_callback("on_train_epoch_end", self.on_train_epoch_end)
+
+
+class _FakeTrainer:
+    """A minimal stand-in for Ultralytics' BaseTrainer, for unit-testing
+    TimeLimitGuard's callback logic without Ultralytics installed: it
+    only needs the one attribute the guard reads and sets.
+    """
+
+    def __init__(self) -> None:
+        self.stop = False
 
 
 def experiment_dir(work_dir: Path, experiment_id: str) -> Path:
@@ -71,10 +128,18 @@ def _real_train_fn(
     """Runs one real Ultralytics training call. Not exercised by any
     automated test in this milestone: see the manual smoke test
     (Milestone 7) for the one place this runs for real.
+
+    Never passes Ultralytics' own `time` argument (see TimeLimitGuard's
+    docstring for why); `epochs` is the number of epochs actually
+    requested, and `config.time_limit_minutes` is enforced only as a
+    safety cap via the callback-based TimeLimitGuard.
     """
     from ultralytics import YOLO  # local import: keeps this module torch-free
 
     model = YOLO(model_source)
+    guard = TimeLimitGuard(config.time_limit_minutes)
+    guard.register(model)
+
     results = model.train(
         data=str(data_yaml_path),
         imgsz=config.imgsz,
@@ -83,7 +148,6 @@ def _real_train_fn(
         device=config.device,
         seed=config.seed,
         deterministic=config.deterministic,
-        time=config.time_limit_minutes / 60.0,  # Ultralytics' `time` is hours
         project=str(project_dir.parent),
         name=project_dir.name,
         exist_ok=True,
@@ -95,6 +159,7 @@ def _real_train_fn(
         "last_pt": str(save_dir / "weights" / "last.pt"),
         "best_pt": str(save_dir / "weights" / "best.pt"),
         "results_csv": str(save_dir / "results.csv"),
+        "time_limit_hit": guard.hit,
     }
 
 
@@ -105,6 +170,7 @@ def train_experiment(
     work_dir: Path,
     allowed_roots,
     train_fn: TrainFn | None = None,
+    download_fn: DownloadFn | None = None,
 ) -> dict:
     """Trains (or resumes) one experiment and returns a summary dict.
 
@@ -112,7 +178,9 @@ def train_experiment(
     before training starts; see common.safe_paths.require_within_allowed_roots.
     `train_fn` defaults to the real Ultralytics call
     (`_real_train_fn`); tests always pass a fake, so no test here needs
-    torch/ultralytics or a GPU.
+    torch/ultralytics or a GPU. `download_fn` is forwarded to
+    weights.resolve_weights_path on a fresh (non-resumed) run only; see
+    its own docstring.
     """
     resolved_work_dir = safe_paths.require_within_allowed_roots(work_dir, allowed_roots)
     resolved_data_yaml = safe_paths.require_within_allowed_roots(
@@ -125,6 +193,17 @@ def train_experiment(
     model_source, resumed = resolve_model_source(
         config, resolved_work_dir, experiment_id
     )
+    if not resumed:
+        # A fresh run names a pretrained checkpoint by its bare name
+        # (e.g. "yolo26n.pt"); resolve it to an absolute path under
+        # VISION_WORK_DIR/weights/ before Ultralytics ever sees it, so
+        # it never depends on Ultralytics' own global settings or the
+        # current working directory (see weights.resolve_weights_path).
+        model_source = str(
+            weights_module.resolve_weights_path(
+                model_source, resolved_work_dir, allowed_roots, download_fn=download_fn
+            )
+        )
 
     run = train_fn or _real_train_fn
     result = run(

@@ -35,7 +35,7 @@ def _fake_train_fn(map_by_seed):
 
 
 def _fake_val_fn(map_by_seed):
-    def val_fn(*, model_path, data_yaml_path, split):
+    def val_fn(*, model_path, data_yaml_path, split, device, output_dir):
         # The fake trainer writes "fake-last"/"fake-best" for every seed, so
         # recover which seed this model belongs to from its parent experiment
         # directory name, which train_experiment names after experiment_id.
@@ -54,6 +54,11 @@ def _fake_val_fn(map_by_seed):
     return val_fn
 
 
+def _fake_download_fn(model_name, target):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(b"fake-pretrained-weights")
+
+
 def test_measure_noise_computes_the_absolute_delta_between_two_seeds(tmp_path):
     map_by_seed = {SEED_A: 0.50, SEED_B: 0.47}
     data_yaml_path = tmp_path / "data.yaml"
@@ -67,6 +72,7 @@ def test_measure_noise_computes_the_absolute_delta_between_two_seeds(tmp_path):
         allowed_roots=[tmp_path],
         train_fn=_fake_train_fn(map_by_seed),
         val_fn=_fake_val_fn(map_by_seed),
+        download_fn=_fake_download_fn,
     )
 
     assert result["seed_a"] == SEED_A
@@ -95,7 +101,7 @@ def test_measure_noise_uses_two_different_seeds_not_the_same_seed_twice(tmp_path
             "results_csv": str(project_dir / "results.csv"),
         }
 
-    def val_fn(*, model_path, data_yaml_path, split):
+    def val_fn(*, model_path, data_yaml_path, split, device, output_dir):
         return {"overall": {"precision": 0, "recall": 0, "map50": 0, "map50_95": 0.5}, "per_class": {}}
 
     measure_noise(
@@ -105,6 +111,7 @@ def test_measure_noise_uses_two_different_seeds_not_the_same_seed_twice(tmp_path
         allowed_roots=[tmp_path],
         train_fn=train_fn,
         val_fn=val_fn,
+        download_fn=_fake_download_fn,
     )
     assert seen_seeds == [42, 43]
     assert len(set(seen_seeds)) == 2

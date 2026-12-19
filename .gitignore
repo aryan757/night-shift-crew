@@ -26,6 +26,10 @@ __pycache__/
 coverage.xml
 htmlcov/
 
+# Pretrained/trained model weights: always under VISION_WORK_DIR,
+# outside the repo; never committed even if one strays in by accident.
+*.pt
+
 # Scanner and OS files
 .scannerwork/
 .DS_Store

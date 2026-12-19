@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from common.classes import CLASS_NAMES
 from common.safe_paths import PathEscapesAllowedRootsError
-from train.data_yaml import data_yaml_text, generate_data_yaml
+from train.data_yaml import data_yaml_text, generate_data_yaml, main
 
 
 def test_data_yaml_text_lists_both_classes_by_id():
@@ -57,3 +59,40 @@ def test_generate_data_yaml_rejects_a_data_dir_outside_the_allowed_roots(tmp_pat
 
     with pytest.raises(PathEscapesAllowedRootsError):
         generate_data_yaml(work_dir, untrusted_data_dir, allowed_roots=[trusted])
+
+
+def test_main_errors_without_work_dir(monkeypatch, tmp_path):
+    monkeypatch.delenv("VISION_WORK_DIR", raising=False)
+    monkeypatch.setenv("VISION_DATA_DIR", str(tmp_path))
+    with pytest.raises(SystemExit) as excinfo:
+        main([])
+    assert excinfo.value.code == 2
+
+
+def test_main_errors_without_data_dir(monkeypatch, tmp_path):
+    monkeypatch.setenv("VISION_WORK_DIR", str(tmp_path))
+    monkeypatch.delenv("VISION_DATA_DIR", raising=False)
+    with pytest.raises(SystemExit) as excinfo:
+        main([])
+    assert excinfo.value.code == 2
+
+
+def test_main_wires_arguments_writes_data_yaml_and_prints_json(
+    tmp_path, capsys, monkeypatch
+):
+    work_dir = tmp_path / "work"
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    # default_allowed_roots() reads VISION_WORK_DIR/VISION_DATA_DIR from
+    # the environment directly; set them so these tmp_path-based
+    # directories are allowed, matching how a real run's own env vars
+    # would cover its own work/data dirs.
+    monkeypatch.setenv("VISION_WORK_DIR", str(work_dir))
+    monkeypatch.setenv("VISION_DATA_DIR", str(data_dir))
+
+    exit_code = main(["--work-dir", str(work_dir), "--data-dir", str(data_dir)])
+
+    assert exit_code == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["data_yaml_path"] == str(work_dir / "data.yaml")
+    assert (work_dir / "data.yaml").exists()

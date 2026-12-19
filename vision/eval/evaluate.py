@@ -24,6 +24,7 @@ from typing import Callable
 
 from common import safe_paths
 from common.classes import CLASS_NAMES
+from train.config import DEFAULT_DEVICE
 
 ValFn = Callable[..., dict]
 
@@ -66,7 +67,24 @@ def adapt_metrics(
     return {"overall": overall, "per_class": per_class}
 
 
-def _real_val_fn(*, model_path: Path, data_yaml_path: Path, split: str) -> dict:
+def eval_output_dir(work_dir: Path, run_id: str) -> Path:
+    """Where this evaluation's Ultralytics output (plots, logs) goes:
+    VISION_WORK_DIR/eval/<run_id>, never Ultralytics' own global
+    settings (on the machine this was smoke tested on,
+    `SETTINGS["runs_dir"]` pointed at an unrelated project's folder) and
+    never the current working directory.
+    """
+    return Path(work_dir) / "eval" / run_id
+
+
+def _real_val_fn(
+    *,
+    model_path: Path,
+    data_yaml_path: Path,
+    split: str,
+    device: str,
+    output_dir: Path,
+) -> dict:
     """Runs one real Ultralytics validation call. Not exercised by any
     automated test in this milestone (see the manual smoke test,
     Milestone 7, for the one place this runs for real).
@@ -74,7 +92,14 @@ def _real_val_fn(*, model_path: Path, data_yaml_path: Path, split: str) -> dict:
     from ultralytics import YOLO  # local import: keeps this module torch-free
 
     model = YOLO(str(model_path))
-    metrics = model.val(data=str(data_yaml_path), split=split)
+    metrics = model.val(
+        data=str(data_yaml_path),
+        split=split,
+        device=device,
+        project=str(output_dir.parent),
+        name=output_dir.name,
+        exist_ok=True,
+    )
     return adapt_metrics(
         metrics.mean_results(), metrics.class_result, metrics.ap_class_index
     )
@@ -83,7 +108,10 @@ def _real_val_fn(*, model_path: Path, data_yaml_path: Path, split: str) -> dict:
 def run_evaluation(
     model_path: Path,
     data_yaml_path: Path,
+    work_dir: Path,
+    run_id: str,
     allowed_roots,
+    device: str = DEFAULT_DEVICE,
     split: str = "val",
     val_fn: ValFn | None = None,
 ) -> dict:
@@ -93,12 +121,16 @@ def run_evaluation(
     function itself does not enforce that count, since it has no memory
     of past calls).
 
-    `model_path` and `data_yaml_path` are validated against
-    `allowed_roots` before anything is read; see
-    common.safe_paths.require_within_allowed_roots. `val_fn` defaults to
-    the real Ultralytics call; tests always pass a fake returning this
-    module's own canonical dict shape, so no test here needs
-    torch/ultralytics or a GPU.
+    `model_path`, `data_yaml_path` and `work_dir` are validated against
+    `allowed_roots` before anything is read or written; see
+    common.safe_paths.require_within_allowed_roots. `device` names the
+    device to evaluate on (default from train.config.DEFAULT_DEVICE,
+    "mps"), and `run_id` names the subfolder under
+    VISION_WORK_DIR/eval/ this run's own Ultralytics output goes to --
+    both explicit, so evaluation never depends on Ultralytics' own
+    global settings. `val_fn` defaults to the real Ultralytics call;
+    tests always pass a fake returning this module's own canonical dict
+    shape, so no test here needs torch/ultralytics or a GPU.
     """
     if split not in ("train", "val", "test"):
         raise ValueError(f"split must be train, val or test, got {split!r}")
@@ -109,12 +141,19 @@ def run_evaluation(
     resolved_data_yaml = safe_paths.require_within_allowed_roots(
         data_yaml_path, allowed_roots
     )
+    resolved_work_dir = safe_paths.require_within_allowed_roots(work_dir, allowed_roots)
+    output_dir = eval_output_dir(resolved_work_dir, run_id)
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
 
     run = val_fn or _real_val_fn
     metrics = run(
-        model_path=resolved_model_path, data_yaml_path=resolved_data_yaml, split=split
+        model_path=resolved_model_path,
+        data_yaml_path=resolved_data_yaml,
+        split=split,
+        device=device,
+        output_dir=output_dir,
     )
-    return {"split": split, **metrics}
+    return {"split": split, "device": device, "output_dir": str(output_dir), **metrics}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -125,6 +164,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-path", type=Path, required=True)
     parser.add_argument("--data-yaml", type=Path, required=True)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument(
+        "--work-dir", type=Path, default=os.environ.get("VISION_WORK_DIR")
+    )
+    parser.add_argument("--device", default=DEFAULT_DEVICE)
     parser.add_argument(
         "--split",
         choices=("train", "val", "test"),
@@ -133,12 +177,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if args.work_dir is None:
+        parser.error("--work-dir or VISION_WORK_DIR is required")
+
     from common.safe_paths import default_allowed_roots
 
     summary = run_evaluation(
         model_path=args.model_path,
         data_yaml_path=args.data_yaml,
+        work_dir=args.work_dir,
+        run_id=args.run_id,
         allowed_roots=default_allowed_roots(),
+        device=args.device,
         split=args.split,
     )
     print(json.dumps(summary, indent=2, sort_keys=True))
