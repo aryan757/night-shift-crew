@@ -2,8 +2,11 @@ from __future__ import annotations
 
 from eval.error_report import (
     DEFAULT_IOU_THRESHOLD,
+    FALSE_POSITIVES_CLUSTER_ID,
+    WRONG_CLASS_CLUSTER_ID,
     Box,
     build_error_report,
+    class_scale_bucket_cluster_id,
     gt_cm2_bucket,
     iou,
     match_image,
@@ -152,6 +155,18 @@ def test_build_error_report_groups_by_class_scale_category_and_gt_cm2_bucket():
     assert report["by_gt_cm2_bucket"]["2-5"]["false_detection"] == 1
     assert report["by_gt_cm2_bucket"]["unknown"]["wrong_class"] == 1
 
+    # Combined per-cluster counts, keyed exactly by the Analyst's cluster ids:
+    # the missed benign box at scale_category 80-120 / bucket 0-1 becomes
+    # "benign_80-120_0-1"; the false detection becomes the flat
+    # "false_positives" cluster; the wrong-class match (gt_cm2=None, so no
+    # combined class/scale/bucket cluster applies to it anyway) becomes the
+    # flat "wrong_class" cluster.
+    assert report["by_cluster"] == {
+        "benign_80-120_0-1": 1,
+        FALSE_POSITIVES_CLUSTER_ID: 1,
+        WRONG_CLASS_CLUSTER_ID: 1,
+    }
+
 
 def test_build_error_report_with_no_errors_reports_zero_counts_everywhere():
     images = [
@@ -173,6 +188,7 @@ def test_build_error_report_with_no_errors_reports_zero_counts_everywhere():
     assert report["by_class"] == {}
     assert report["by_scale_category"] == {}
     assert report["by_gt_cm2_bucket"] == {}
+    assert report["by_cluster"] == {}
 
 
 def test_build_error_report_missing_scale_category_groups_as_unknown():
@@ -187,3 +203,32 @@ def test_build_error_report_missing_scale_category_groups_as_unknown():
     ]
     report = build_error_report(images)
     assert report["by_scale_category"]["unknown"]["missed"] == 1
+    # scale_category unknown: no combined cluster key is created for it,
+    # since "unknown" is never a valid Analyst cluster id component.
+    assert report["by_cluster"] == {}
+
+
+def test_class_scale_bucket_cluster_id_matches_the_analyst_clusters_naming():
+    assert class_scale_bucket_cluster_id(0, "80-120", "0-1") == "benign_80-120_0-1"
+    assert class_scale_bucket_cluster_id(1, "160-200", "5+") == "malignant_160-200_5+"
+
+
+def test_build_error_report_combines_multiple_missed_boxes_into_the_same_cluster():
+    images = [
+        {
+            "img_name": "a.bmp",
+            "gt_boxes": [Box(1, 0.5, 0.5, 0.2, 0.2)],
+            "pred_boxes": [],
+            "scale_category": "40-80",
+            "gt_cm2": 4.0,
+        },
+        {
+            "img_name": "b.bmp",
+            "gt_boxes": [Box(1, 0.3, 0.3, 0.1, 0.1)],
+            "pred_boxes": [],
+            "scale_category": "40-80",
+            "gt_cm2": 4.5,
+        },
+    ]
+    report = build_error_report(images)
+    assert report["by_cluster"] == {"malignant_40-80_2-5": 2}
