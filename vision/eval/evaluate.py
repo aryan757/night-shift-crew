@@ -24,6 +24,7 @@ from typing import Callable
 
 from common import safe_paths
 from common.classes import CLASS_NAMES
+from common.stdout_guard import quiet_stdout
 from train.config import DEFAULT_DEVICE
 
 ValFn = Callable[..., dict]
@@ -91,15 +92,16 @@ def _real_val_fn(
     """
     from ultralytics import YOLO  # local import: keeps this module torch-free
 
-    model = YOLO(str(model_path))
-    metrics = model.val(
-        data=str(data_yaml_path),
-        split=split,
-        device=device,
-        project=str(output_dir.parent),
-        name=output_dir.name,
-        exist_ok=True,
-    )
+    with quiet_stdout():  # Ultralytics prints its own logs straight to stdout
+        model = YOLO(str(model_path))
+        metrics = model.val(
+            data=str(data_yaml_path),
+            split=split,
+            device=device,
+            project=str(output_dir.parent),
+            name=output_dir.name,
+            exist_ok=True,
+        )
     return adapt_metrics(
         metrics.mean_results(), metrics.class_result, metrics.ap_class_index
     )
@@ -182,15 +184,16 @@ def main(argv: list[str] | None = None) -> int:
 
     from common.safe_paths import default_allowed_roots
 
-    summary = run_evaluation(
-        model_path=args.model_path,
-        data_yaml_path=args.data_yaml,
-        work_dir=args.work_dir,
-        run_id=args.run_id,
-        allowed_roots=default_allowed_roots(),
-        device=args.device,
-        split=args.split,
-    )
+    with quiet_stdout():  # catches noise from run_evaluation's own call too
+        summary = run_evaluation(
+            model_path=args.model_path,
+            data_yaml_path=args.data_yaml,
+            work_dir=args.work_dir,
+            run_id=args.run_id,
+            allowed_roots=default_allowed_roots(),
+            device=args.device,
+            split=args.split,
+        )
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 0
 

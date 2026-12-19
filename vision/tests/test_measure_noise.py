@@ -252,3 +252,45 @@ def test_main_raises_when_the_margin_does_not_exceed_the_noise(tmp_path, monkeyp
                 "0.05",
             ]
         )
+
+
+def test_main_stdout_is_exactly_one_json_object_even_when_measure_noise_prints_noise(
+    tmp_path, monkeypatch, capsys
+):
+    import scripts.measure_noise as measure_noise_module
+
+    def noisy_measure_noise(**kwargs):
+        print("Downloading yolo26n.pt...")
+        print("Epoch 1/30: loss=1.23")
+        return {
+            "seed_a": 42,
+            "seed_b": 43,
+            "val_map50_95_seed_a": 0.5,
+            "val_map50_95_seed_b": 0.49,
+            "noise_floor_map50_95": 0.01,
+        }
+
+    monkeypatch.setattr(measure_noise_module, "measure_noise", noisy_measure_noise)
+    monkeypatch.setenv("VISION_DATA_DIR", str(tmp_path))
+
+    data_yaml_path = tmp_path / "data.yaml"
+    data_yaml_path.write_text("path: x\n")
+    champion_path = tmp_path / "champion.json"
+
+    exit_code = main(
+        [
+            "--data-yaml",
+            str(data_yaml_path),
+            "--work-dir",
+            str(tmp_path / "work"),
+            "--champion-json",
+            str(champion_path),
+        ]
+    )
+
+    assert exit_code == 0
+    captured = capsys.readouterr()
+    printed = json.loads(captured.out)
+    assert printed["noise_floor_map50_95"] == 0.01
+    assert "Downloading" not in captured.out
+    assert "Downloading" in captured.err

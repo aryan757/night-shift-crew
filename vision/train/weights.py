@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Callable
 
 from common import safe_paths
+from common.stdout_guard import quiet_stdout
 
 DownloadFn = Callable[[str, Path], None]
 
@@ -68,7 +69,8 @@ def _real_download_fn(model_name: str, target: Path) -> None:
     """
     from ultralytics.utils.downloads import attempt_download_asset
 
-    downloaded = Path(attempt_download_asset(str(target)))
+    with quiet_stdout():  # the download prints its own progress to stdout
+        downloaded = Path(attempt_download_asset(str(target)))
     if downloaded != target:
         target.parent.mkdir(parents=True, exist_ok=True)
         downloaded.replace(target)

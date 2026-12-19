@@ -16,6 +16,7 @@ from pathlib import Path
 
 from common import safe_paths
 from common.classes import CLASS_NAMES
+from common.stdout_guard import quiet_stdout
 
 
 def _yaml_scalar(value: str) -> str:
@@ -83,11 +84,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.data_dir is None:
         parser.error("--data-dir or VISION_DATA_DIR is required")
 
-    target = generate_data_yaml(
-        work_dir=args.work_dir,
-        data_dir=args.data_dir,
-        allowed_roots=safe_paths.default_allowed_roots(),
-    )
+    with quiet_stdout():  # consistent with every other vision/ tool script
+        target = generate_data_yaml(
+            work_dir=args.work_dir,
+            data_dir=args.data_dir,
+            allowed_roots=safe_paths.default_allowed_roots(),
+        )
     print(json.dumps({"data_yaml_path": str(target)}, indent=2, sort_keys=True))
     return 0
 

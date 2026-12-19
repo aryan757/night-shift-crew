@@ -284,3 +284,44 @@ def test_main_errors_without_work_dir(monkeypatch, tmp_path):
             ]
         )
     assert excinfo.value.code == 2
+
+
+def test_main_stdout_is_exactly_one_json_object_even_when_run_evaluation_prints_noise(
+    tmp_path, monkeypatch, capsys
+):
+    # Regression: Ultralytics prints its own validation logs straight to
+    # stdout. Simulate that via the substituted run_evaluation and assert
+    # main()'s own stdout still parses as exactly one JSON object.
+    import eval.evaluate as evaluate_module
+
+    def noisy_run_evaluation(**kwargs):
+        print("val: Scanning labels... 129 images")
+        print("Class Images Instances Box(P R mAP50 mAP50-95)")
+        return {"split": kwargs["split"], "overall": {}, "per_class": {}}
+
+    monkeypatch.setattr(evaluate_module, "run_evaluation", noisy_run_evaluation)
+
+    model_path = tmp_path / "best.pt"
+    model_path.write_bytes(b"fake")
+    data_yaml_path = tmp_path / "data.yaml"
+    data_yaml_path.write_text("path: x\n")
+
+    exit_code = main(
+        [
+            "--model-path",
+            str(model_path),
+            "--data-yaml",
+            str(data_yaml_path),
+            "--run-id",
+            "exp-noisy",
+            "--work-dir",
+            str(tmp_path / "work"),
+        ]
+    )
+
+    assert exit_code == 0
+    captured = capsys.readouterr()
+    printed = json.loads(captured.out)
+    assert printed["split"] == "val"
+    assert "Scanning" not in captured.out
+    assert "Scanning" in captured.err

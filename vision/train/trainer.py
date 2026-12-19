@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Callable
 
 from common import safe_paths
+from common.stdout_guard import quiet_stdout
 
 from . import weights as weights_module
 from .config import ExperimentConfig
@@ -136,23 +137,24 @@ def _real_train_fn(
     """
     from ultralytics import YOLO  # local import: keeps this module torch-free
 
-    model = YOLO(model_source)
-    guard = TimeLimitGuard(config.time_limit_minutes)
-    guard.register(model)
+    with quiet_stdout():  # Ultralytics prints its own logs straight to stdout
+        model = YOLO(model_source)
+        guard = TimeLimitGuard(config.time_limit_minutes)
+        guard.register(model)
 
-    results = model.train(
-        data=str(data_yaml_path),
-        imgsz=config.imgsz,
-        epochs=config.epochs,
-        batch=config.batch,
-        device=config.device,
-        seed=config.seed,
-        deterministic=config.deterministic,
-        project=str(project_dir.parent),
-        name=project_dir.name,
-        exist_ok=True,
-        resume=resume,
-    )
+        results = model.train(
+            data=str(data_yaml_path),
+            imgsz=config.imgsz,
+            epochs=config.epochs,
+            batch=config.batch,
+            device=config.device,
+            seed=config.seed,
+            deterministic=config.deterministic,
+            project=str(project_dir.parent),
+            name=project_dir.name,
+            exist_ok=True,
+            resume=resume,
+        )
     save_dir = Path(results.save_dir)
     return {
         "save_dir": str(save_dir),
@@ -254,13 +256,14 @@ def main(argv: list[str] | None = None) -> int:
 
     from common.safe_paths import default_allowed_roots
 
-    summary = train_experiment(
-        experiment_id=args.experiment_id,
-        config=config,
-        data_yaml_path=args.data_yaml,
-        work_dir=args.work_dir,
-        allowed_roots=default_allowed_roots(),
-    )
+    with quiet_stdout():  # catches noise from train_experiment's own call too
+        summary = train_experiment(
+            experiment_id=args.experiment_id,
+            config=config,
+            data_yaml_path=args.data_yaml,
+            work_dir=args.work_dir,
+            allowed_roots=default_allowed_roots(),
+        )
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 0
 

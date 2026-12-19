@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Callable
 
 from common import safe_paths
+from common.stdout_guard import quiet_stdout
 from eval.evaluate import ValFn, run_evaluation
 from train.config import ExperimentConfig
 from train.trainer import DownloadFn, TrainFn, train_experiment
@@ -156,12 +157,13 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--work-dir or VISION_WORK_DIR is required")
 
     allowed_roots = safe_paths.default_allowed_roots()
-    noise_result = measure_noise(
-        config=ExperimentConfig(),
-        data_yaml_path=args.data_yaml,
-        work_dir=args.work_dir,
-        allowed_roots=allowed_roots,
-    )
+    with quiet_stdout():  # catches noise from measure_noise's own train/val calls
+        noise_result = measure_noise(
+            config=ExperimentConfig(),
+            data_yaml_path=args.data_yaml,
+            work_dir=args.work_dir,
+            allowed_roots=allowed_roots,
+        )
     write_noise_to_champion_json(noise_result, args.champion_json, allowed_roots)
 
     if args.margin is not None:

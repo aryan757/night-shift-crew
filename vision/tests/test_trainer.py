@@ -289,3 +289,47 @@ def test_main_wires_arguments_through_to_train_experiment_and_prints_json(
     assert captured["config"].epochs == 7
     printed = json.loads(capsys.readouterr().out)
     assert printed["experiment_id"] == "exp-007"
+
+
+def test_main_stdout_is_exactly_one_json_object_even_when_train_experiment_prints_noise(
+    tmp_path, monkeypatch, capsys
+):
+    # Regression: a real smoke run found Ultralytics prints its own
+    # download/progress/training logs straight to stdout, which would
+    # corrupt the one-JSON-object-on-stdout contract the TypeScript tool
+    # step relies on (it JSON.parse()s stdout). Simulate that by having
+    # the (fake, substituted) train_experiment print noise to stdout
+    # itself, and assert main()'s own stdout still parses as exactly one
+    # JSON object.
+    import train.trainer as trainer_module
+
+    def noisy_train_experiment(**kwargs):
+        print("Downloading yolo26n.pt...")
+        print("Epoch 1/30: loss=1.23")
+        return {"experiment_id": kwargs["experiment_id"], "resumed": False}
+
+    monkeypatch.setattr(trainer_module, "train_experiment", noisy_train_experiment)
+
+    data_yaml_path = tmp_path / "data.yaml"
+    data_yaml_path.write_text("path: x\n")
+
+    exit_code = main(
+        [
+            "--experiment-id",
+            "exp-noisy",
+            "--data-yaml",
+            str(data_yaml_path),
+            "--work-dir",
+            str(tmp_path / "work"),
+        ]
+    )
+
+    assert exit_code == 0
+    captured = capsys.readouterr()
+    printed = json.loads(captured.out)  # the whole of stdout must be one JSON value
+    assert printed["experiment_id"] == "exp-noisy"
+    # None of the noise lines leaked into stdout; they went to stderr.
+    assert "Downloading" not in captured.out
+    assert "Epoch 1/30" not in captured.out
+    assert "Downloading" in captured.err
+    assert "Epoch 1/30" in captured.err
