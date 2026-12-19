@@ -1,0 +1,86 @@
+{
+  "$comment": "Protected path (see docs/PLAN.md FIX 3's allow-list): the single source of truth for every experiment the Planner may propose. Tirion may never edit this file -- it lives under vision/catalogue/, not configs/experiments/, specifically so a night's Tirion worktree cannot touch it. Each entry changes one or two related Ultralytics training settings, with the value range this project considers safe to try unattended on greyscale breast-ultrasound images. 'number' settings take any value in [min, max]; 'integer' settings take a whole number in [min, max]; 'boolean' settings take true or false; 'enum' settings take one of 'values'.",
+  "entries": [
+    {
+      "id": "imgsz",
+      "description": "Try a different training image size.",
+      "settings": {
+        "imgsz": { "type": "enum", "values": [512, 640, 768] }
+      }
+    },
+    {
+      "id": "augment_geometry",
+      "description": "Random scale and rotation augmentation.",
+      "settings": {
+        "scale": { "type": "number", "min": 0.0, "max": 0.9 },
+        "degrees": { "type": "number", "min": 0.0, "max": 45.0 }
+      }
+    },
+    {
+      "id": "augment_flip",
+      "description": "Horizontal-flip augmentation probability.",
+      "settings": {
+        "fliplr": { "type": "number", "min": 0.0, "max": 1.0 }
+      }
+    },
+    {
+      "id": "augment_hsv_v",
+      "description": "HSV value (brightness) jitter, useful for greyscale ultrasound contrast variation.",
+      "settings": {
+        "hsv_v": { "type": "number", "min": 0.0, "max": 0.9 }
+      }
+    },
+    {
+      "id": "augment_mosaic",
+      "description": "Mosaic augmentation probability, and the epoch it is disabled from the end of training.",
+      "settings": {
+        "mosaic": { "type": "number", "min": 0.0, "max": 1.0 },
+        "close_mosaic": { "type": "integer", "min": 0, "max": 20 }
+      }
+    },
+    {
+      "id": "augment_mixup",
+      "description": "Mixup augmentation probability.",
+      "settings": {
+        "mixup": { "type": "number", "min": 0.0, "max": 1.0 }
+      }
+    },
+    {
+      "id": "augment_copy_paste",
+      "description": "Copy-paste augmentation probability.",
+      "settings": {
+        "copy_paste": { "type": "number", "min": 0.0, "max": 1.0 }
+      }
+    },
+    {
+      "id": "optimizer_lr",
+      "description": "Initial learning rate and whether it follows a cosine schedule.",
+      "settings": {
+        "lr0": { "type": "number", "min": 0.0001, "max": 0.1 },
+        "cos_lr": { "type": "boolean" }
+      }
+    },
+    {
+      "id": "train_longer",
+      "description": "Train for more (or fewer) epochs than the baseline's 30.",
+      "settings": {
+        "epochs": { "type": "integer", "min": 10, "max": 100 }
+      }
+    },
+    {
+      "id": "loss_weights",
+      "description": "Box-regression and classification loss weights.",
+      "settings": {
+        "box": { "type": "number", "min": 0.02, "max": 20.0 },
+        "cls": { "type": "number", "min": 0.1, "max": 4.0 }
+      }
+    },
+    {
+      "id": "freeze_backbone",
+      "description": "Freeze the first N backbone layers during training.",
+      "settings": {
+        "freeze": { "type": "integer", "min": 0, "max": 10 }
+      }
+    }
+  ]
+}
