@@ -314,7 +314,7 @@ test("a quota message from the fake tirion switches to the no-Tirion fallback wi
   assert.equal(env.calls.tirionPrompts.length, 1, "tirion was called exactly once before the fallback took over");
 
   const logContent = readFileSync(env.paths.logPath, "utf8");
-  assert.match(logContent, /quota\/usage-limit condition; switching to the no-Tirion fallback/);
+  assert.match(logContent, /quota\/usage-limit condition; backing off \d+ms, then switching to the no-Tirion fallback/);
 });
 
 test("the experiment cap is reached before SHIFT_HOURS and the shift keeps heartbeating until it ends", async () => {
@@ -427,4 +427,43 @@ test("the shift log contains a start line, at least one heartbeat line, and an e
   assert.match(lines[0]!, /shift started at/);
   assert.ok(lines.some((line) => line.endsWith("heartbeat")));
   assert.match(lines[lines.length - 1]!, /shift ended after/);
+});
+
+test("MAX_TIRION_RUNS_PER_NIGHT: once the per-night Tirion cap is hit, later experiments use the fallback with no further tirion calls", async () => {
+  const limits: ShiftLimits = { shiftHours: 1, maxExperimentsPerNight: 2, maxTirionRunsPerNight: 1 };
+  const deps = env.makeDeps({
+    proposals: [defaultProposal("exp-1"), defaultProposal("exp-2", "augment_flip")],
+    challengerScores: [0.9, 0.95]
+  });
+  const summary = await runShift(env.paths, limits, deps);
+
+  assert.equal(summary.experimentResults.length, 2);
+  assert.equal(summary.experimentResults[0]!.outcome, "kept");
+  assert.equal(summary.experimentResults[0]!.note, undefined, "exp-1 used the real (fake) tirion path, under the cap of 1");
+  assert.equal(summary.experimentResults[1]!.outcome, "kept");
+  assert.equal(summary.experimentResults[1]!.note, FALLBACK_NOTE, "exp-2 used the fallback: the cap of 1 tirion run was already spent on exp-1");
+  assert.equal(env.calls.tirionPrompts.length, 1, "tirion was invoked exactly once, for exp-1 only");
+});
+
+test("rehearsal mode: EPOCHS_OVERRIDE is written into every experiment's trainer config", async () => {
+  const limits: ShiftLimits = { shiftHours: 0.25, maxExperimentsPerNight: 1, maxTirionRunsPerNight: 12 };
+  const trainerConfigs: Array<Record<string, unknown>> = [];
+  const baseDeps = env.makeDeps({ proposals: [defaultProposal("exp-1")], challengerScores: [0.9], epochsOverride: 1 });
+  const baseRunPythonModuleFn = baseDeps.runPythonModuleFn!;
+  const deps: ShiftDeps = {
+    ...baseDeps,
+    runPythonModuleFn: (pythonBin, worktreeDir, moduleName, args) => {
+      if (moduleName === "train.trainer") {
+        const configIndex = args.indexOf("--config");
+        const configPath = args[configIndex + 1]!;
+        trainerConfigs.push(JSON.parse(readFileSync(configPath, "utf8")));
+      }
+      return baseRunPythonModuleFn(pythonBin, worktreeDir, moduleName, args);
+    }
+  };
+
+  await runShift(env.paths, limits, deps);
+
+  assert.equal(trainerConfigs.length, 1);
+  assert.equal(trainerConfigs[0]!.epochs, 1, "EPOCHS_OVERRIDE (rehearsal mode) overrode the catalogue's own epochs setting");
 });

@@ -69,6 +69,7 @@ import {
   type PullRequestInfo
 } from "../git/branch-pr.js";
 import { applyMergeDecision, shouldMerge, type MergeDecisionInputs } from "../git/merge.js";
+import { backoffDelayMs } from "./backoff.js";
 import { appendLogLine, HEARTBEAT_INTERVAL_MS, logShiftEnded, logShiftStarted, logStep, startHeartbeat } from "./log.js";
 import { waitForPullRequestQualityGate, type FetchFn } from "../sonarqube/client.js";
 import { judgeExperiment } from "../steps/judge.js";
@@ -431,6 +432,11 @@ async function runOneExperiment(
         let promptResult: TirionPromptRunResult | undefined;
         let outcome: ReturnType<typeof classifyTirionResult> = "failed";
         for (let connectionRetry = 1; connectionRetry <= 3; connectionRetry += 1) {
+          if (connectionRetry > 1) {
+            const delayMs = backoffDelayMs(connectionRetry - 1);
+            log(`fixer: backing off ${delayMs}ms before retrying the lost connection`);
+            await deps.sleepFn(delayMs);
+          }
           const prompt = buildTirionPrompt(proposal);
           promptResult = deps.runTirionPromptFn({
             tirionBin: deps.tirionBin,
@@ -448,7 +454,11 @@ async function runOneExperiment(
         log(`fixer: tirion outcome "${outcome}"`);
         if (outcome === "unavailable") {
           usedFallback = true;
-          log("fixer: tirion reports a quota/usage-limit condition; switching to the no-Tirion fallback");
+          const backoffMs = backoffDelayMs(1);
+          log(
+            `fixer: tirion reports a quota/usage-limit condition; backing off ${backoffMs}ms, then switching to the no-Tirion fallback`
+          );
+          await deps.sleepFn(backoffMs);
           try {
             writeFallbackConfig(worktreeInfo.path, proposal);
           } catch {
