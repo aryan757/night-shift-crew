@@ -318,7 +318,7 @@ export function buildReportMarkdown(data: ReportData, narrative: ReporterNarrati
       ...Object.keys(comparison.baselineTestPerClass),
       ...Object.keys(comparison.championTestPerClass)
     ]);
-    for (const className of [...classNames].sort()) {
+    for (const className of [...classNames].sort((a, b) => a.localeCompare(b))) {
       const baselineValue = comparison.baselineTestPerClass[className]?.map50_95 ?? null;
       const championValue = comparison.championTestPerClass[className]?.map50_95 ?? null;
       lines.push(`| ${className} mAP50-95 | ${formatScore(baselineValue)} | ${formatScore(championValue)} |`);
@@ -420,7 +420,7 @@ export function buildReportHtml(data: ReportData, narrative: ReporterNarrative):
       ...Object.keys(comparison.championTestPerClass)
     ]);
     const classRows = [...classNames]
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .map((className) => {
         const baselineValue = comparison.baselineTestPerClass[className]?.map50_95 ?? null;
         const championValue = comparison.championTestPerClass[className]?.map50_95 ?? null;
