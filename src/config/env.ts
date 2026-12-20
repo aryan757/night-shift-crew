@@ -93,15 +93,6 @@ export function getTargetRepoBaseBranch(): string {
   return getEnv("TARGET_REPO_BASE_BRANCH", "main")!;
 }
 
-export function getGithubToken(): string {
-  return requireEnv("GITHUB_TOKEN");
-}
-
-/** "owner/repo" for the target repository's pull requests. */
-export function getGhRepo(): string {
-  return requireEnv("GH_REPO");
-}
-
 /** Hours a single shift runs before stopping. Default 6.5. */
 export function getShiftHours(): number {
   const raw = getEnv("SHIFT_HOURS", "6.5")!;

@@ -30,7 +30,6 @@ import {
   getRepoDir,
   getRunStorePath,
   getShiftHours,
-  getSonarQubeOrg,
   getSonarQubeProjectKey,
   getSonarQubeUrl,
   getVisionWorkDir
@@ -103,7 +102,6 @@ export async function main(): Promise<number> {
     epochsOverride: getEpochsOverride(),
     experimentTimeLimitMinutes: getExperimentTimeLimitMinutes()
   };
-  void getSonarQubeOrg(); // read (and thus validated, if invalid) even though the client itself does not need it
 
   const summary = await runShift(paths, buildLimits(), deps);
   console.log(

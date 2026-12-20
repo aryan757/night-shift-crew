@@ -117,8 +117,11 @@ without it set.
   artifacts and weights, git-ignored) — both required, and both checked to
   exist by `npm run shift`'s startup check.
 - **SonarQube** — `SONARQUBE_URL` (default `https://sonarcloud.io`),
-  `SONARQUBE_TOKEN`, `SONARQUBE_ORG`, `SONARQUBE_PROJECT_KEY`.
-- **GitHub** — `GITHUB_TOKEN`, `GH_REPO` (`owner/repo`, this repo itself).
+  `SONARQUBE_PROJECT_KEY`. The night needs **no SonarQube token**: this
+  project is public on SonarQube Cloud, and the night reads a pull request's
+  quality gate through SonarQube's public, read-only Web API.
+- **GitHub** — nothing to set. The night pushes branches and opens/merges
+  PRs through `gh`'s own login (`gh auth status`), never a `GITHUB_TOKEN`.
 - **Shift/attempt limits** — `SHIFT_HOURS` (default `6.5`),
   `EPOCHS_OVERRIDE` (rehearsal mode only, see below),
   `EXPERIMENT_TIME_LIMIT_MINUTES`, `MAX_EXPERIMENTS_PER_NIGHT` (default
@@ -245,11 +248,18 @@ get filled in after a real night's run, not invented.
 
 ## Dataset credit
 
-This project trains on **BUSI-WHU**, a public breast-ultrasound dataset,
-licensed **CC BY 4.0**. The dataset itself is **not included in this
-repository**; set `BUSI_ZIP_PATH`/`BUSI_XLSX_PATH` to your own local copy.
-Please credit the dataset's original authors and source when citing results
-produced with it.
+This project trains on **BUSI_WHU: Breast Cancer Ultrasound Image Dataset**
+(version 3), by Jin Huang, Jingwen Zhang, Yimin Zhang, Xiaoxiao Li, Xiao Ma,
+Jingwen Deng, Hui Shen, Du Wang, Liye Mei and Cheng Lei. Mendeley Data,
+[DOI 10.17632/k6cpmwybk3.3](https://data.mendeley.com/datasets/k6cpmwybk3),
+licensed **CC BY 4.0**.
+
+The dataset itself is **not included in this repository**; set
+`BUSI_ZIP_PATH`/`BUSI_XLSX_PATH` to your own local copy. This project makes
+changes to the original data before training on it: `vision/dataprep`
+converts each tumour mask to YOLO detection boxes and creates a committed,
+patient-level train/val/test split (`data/split.json`) — neither is part of
+the original dataset.
 
 ## AI tools used to build this project
 
@@ -257,8 +267,9 @@ produced with it.
   TypeScript and Python code, milestone by milestone, and is also the
   **Fixer** this project runs every night.
 - **Claude Code** — research, environment setup, prompt and plan writing,
-  code review, and the real (not automated) smoke tests
-  (`scripts/smoke-real-tirion.sh` and one real short training run).
+  code review, and real (not automated) manual checks: short real YOLO
+  training and evaluation runs, and kill-and-restart tests of the shift
+  runner.
 
 ## License
 
