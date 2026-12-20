@@ -90,23 +90,38 @@ test("checkOmegaModelAndApiKey passes once both OMEGA_MODEL and the matching key
 });
 
 test("checkChampionMargin fails when champion.json is missing", () => {
-  const problems = checkChampionMargin(join(dir, "champion.json"));
+  const problems = checkChampionMargin(join(dir, "champion.json"), 0.03);
   assert.equal(problems.length, 1);
   assert.match(problems[0]!, /does not exist/);
 });
 
-test("checkChampionMargin fails when the margin does not exceed the measured noise", () => {
+test("checkChampionMargin fails when the env margin does not exceed champion.json's measured noise", () => {
   const path = join(dir, "champion.json");
-  writeFileSync(path, JSON.stringify({ championMarginMap5095: 0.01, noise_floor_map50_95: 0.02 }));
-  const problems = checkChampionMargin(path);
+  writeFileSync(path, JSON.stringify({ noise_floor_map50_95: 0.02 }));
+  const problems = checkChampionMargin(path, 0.01);
   assert.equal(problems.length, 1);
   assert.match(problems[0]!, /must be greater than/);
 });
 
-test("checkChampionMargin passes when the margin exceeds the measured noise", () => {
+test("checkChampionMargin passes when the env margin exceeds champion.json's measured noise", () => {
   const path = join(dir, "champion.json");
-  writeFileSync(path, JSON.stringify({ championMarginMap5095: 0.03, noise_floor_map50_95: 0.01 }));
-  assert.deepEqual(checkChampionMargin(path), []);
+  writeFileSync(path, JSON.stringify({ noise_floor_map50_95: 0.01 }));
+  assert.deepEqual(checkChampionMargin(path, 0.03), []);
+});
+
+test("checkChampionMargin ignores any championMarginMap5095 stored inside champion.json itself", () => {
+  // A stale/mismatched copy left in champion.json by an older version of this project, or copied
+  // in by hand, must never override the live CHAMPION_MARGIN_MAP50_95 value this check is given.
+  const path = join(dir, "champion.json");
+  writeFileSync(path, JSON.stringify({ championMarginMap5095: 999, noise_floor_map50_95: 0.01 }));
+  assert.deepEqual(checkChampionMargin(path, 0.02), [], "the env value (0.02 > 0.01) decides, not the stored 999");
+  assert.deepEqual(
+    checkChampionMargin(path, 0.005),
+    [
+      "CHAMPION_MARGIN_MAP50_95 (0.005) must be greater than champion.json's measured noise_floor_map50_95 (0.01)"
+    ],
+    "the env value (0.005 < 0.01) decides, not the stored 999"
+  );
 });
 
 test("checkGhAuth reports a problem when the fake gh command exits non-zero", () => {
@@ -131,12 +146,35 @@ test("checkMainCheckoutClean reports a dirty checkout and the wrong branch", () 
   assert.match(problems[1]!, /is on branch "feature-branch"/);
 });
 
+test("checkMainCheckoutClean asks git status for TRACKED changes only, ignoring untracked files", () => {
+  const calls: Array<readonly string[]> = [];
+  checkMainCheckoutClean("/usr/bin/git", "/repo", "main", (_bin, args) => {
+    calls.push([...args]);
+    return args[0] === "status" ? "" : "main\n";
+  });
+  const statusCall = calls.find((args) => args[0] === "status");
+  assert.deepEqual(statusCall, ["status", "--porcelain", "--untracked-files=no"]);
+});
+
 test("checkMainCheckoutClean passes for a clean checkout on main", () => {
   const problems = checkMainCheckoutClean("/usr/bin/git", "/repo", "main", (_bin, args) => {
     if (args[0] === "status") return "";
     return "main\n";
   });
   assert.deepEqual(problems, []);
+});
+
+test("checkMainCheckoutClean passes even when untracked-only output would otherwise look dirty", () => {
+  // A real `git status --porcelain` lists untracked files with a "??" prefix; this check asks for
+  // --untracked-files=no, so its own fake never needs to return one -- but a fake that (wrongly)
+  // returns one anyway must still be read as "not clean", since the check trusts whatever its
+  // injected runFn returns rather than re-filtering it itself.
+  const problems = checkMainCheckoutClean("/usr/bin/git", "/repo", "main", (_bin, args) => {
+    if (args[0] === "status") return "?? untracked-file.txt\n";
+    return "main\n";
+  });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0]!, /is not clean/);
 });
 
 test("checkDirectoryExists reports every failure mode", () => {
@@ -169,6 +207,7 @@ test("runStartupChecks throws StartupCheckError naming every problem at once", (
         env: {},
         repoDir: "/repo",
         championJsonPath: join(dir, "missing-champion.json"),
+        championMarginMap5095: 0.03,
         visionWorkDir: undefined,
         visionDataDir: undefined,
         resolveFns: {
@@ -192,7 +231,7 @@ test("runStartupChecks throws StartupCheckError naming every problem at once", (
 
 test("runStartupChecks returns ok with the caffeinate reminder when every check passes", () => {
   const championJsonPath = join(dir, "champion.json");
-  writeFileSync(championJsonPath, JSON.stringify({ championMarginMap5095: 0.03, noise_floor_map50_95: 0.01 }));
+  writeFileSync(championJsonPath, JSON.stringify({ noise_floor_map50_95: 0.01 }));
   const workDir = join(dir, "work");
   const dataDir = join(dir, "data");
   mkdirSync(workDir);
@@ -202,6 +241,7 @@ test("runStartupChecks returns ok with the caffeinate reminder when every check 
     env: { OMEGA_MODEL: "anthropic:claude-opus-5-5", ANTHROPIC_API_KEY: "sk-test" },
     repoDir: "/repo",
     championJsonPath,
+    championMarginMap5095: 0.03,
     visionWorkDir: workDir,
     visionDataDir: dataDir,
     resolveFns: {

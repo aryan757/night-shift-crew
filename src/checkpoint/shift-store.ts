@@ -11,6 +11,12 @@ export interface NightChampion {
   readonly experimentId: string;
   readonly score: number;
   readonly mergedAt: string;
+  /** The winning model's checkpoint path, read back by the Evaluator (to assess the current
+   * champion before proposing a new experiment) and the Reporter (for the night's final
+   * comparison) -- see docs/PLAN.md's "the night champion lives in the shift's persisted run
+   * state, separate from champion.json". Optional only so an older persisted shift-state file
+   * without it still parses; every night champion this project itself records sets it. */
+  readonly modelPath?: string;
 }
 
 export interface ShiftState {

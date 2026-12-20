@@ -45,7 +45,7 @@ import {
 import { runReviewer, type RunReviewerOptions, type RunReviewerResult } from "../agents/reviewer.js";
 import { commitAllWorktreeChanges, runDiffGuard, type GitDiffNameOnlyFn } from "../allowlist/diff-guard.js";
 import type { CatalogueEntry } from "../catalogue/experiments.js";
-import { mergeChampionJson, readChampionJson } from "../checkpoint/champion-json.js";
+import { readChampionJson } from "../checkpoint/champion-json.js";
 import { getAttempts, isStepDone, markStepDone, recordAttempt } from "../checkpoint/experiment-store.js";
 import {
   readExperimentHistory,
@@ -341,7 +341,11 @@ async function runOneExperiment(
   let proposal = resumedProposal;
   if (proposal === undefined) {
     const champion = readChampionJson(paths.championJsonPath);
-    const modelPath = (champion.nightChampionModelPath as string | undefined) ?? (champion.baselineModelPath as string | undefined);
+    // The current night champion's model path lives only in the shift's own persisted run state
+    // (never champion.json -- see this module's docstring and docs/PLAN.md's FIX 1), falling back
+    // to the setup-time baseline model when no experiment has won yet tonight.
+    const nightChampion = readShiftState(paths.shiftStorePath)?.nightChampion ?? null;
+    const modelPath = nightChampion?.modelPath ?? (champion.baselineModelPath as string | undefined);
     const dataYamlPath = champion.dataYamlPath as string | undefined;
     let errorReportSummary = "No prior evaluation available yet; propose a reasonable first experiment.";
     if (modelPath !== undefined && dataYamlPath !== undefined) {
@@ -649,16 +653,17 @@ async function runOneExperiment(
       pullRequestNumber: pr.number,
       mainBranch: deps.mainBranch,
       shiftStorePath: paths.shiftStorePath,
-      champion: { experimentId, score: challengerScore, mergedAt: deps.now() },
+      champion: { experimentId, score: challengerScore, mergedAt: deps.now(), modelPath: bestPt },
       ghRunFn: deps.ghRunFn,
       gitRunFn: deps.gitRunFn
     });
     if (mergeResult.merged) {
-      mergeChampionJson(paths.championJsonPath, {
-        nightChampionModelPath: bestPt,
-        nightChampionExperimentId: experimentId,
-        nightChampionScore: challengerScore
-      });
+      // The night champion (including its model path) is recorded only in the shift's own
+      // persisted run state by applyMergeDecision's own recordNightChampion call above -- never in
+      // champion.json, which stays the setup-time baseline record `npm run setup-baseline` alone
+      // writes (see this module's docstring and docs/PLAN.md's FIX 1). Writing it there too would
+      // leave champion.json with an uncommitted, tracked diff after every merge, which is exactly
+      // what made a restart's "is the checkout clean" check fail.
       log("git: merged into main; the night champion was updated");
     } else {
       log(`git: left the PR open (${shouldMerge(mergeInputs) ? "merge step reported not merged" : "AUTO_MERGE is false"})`);
@@ -711,11 +716,16 @@ async function runNightReport(
   const entryById = new Map(history.map((entry) => [entry.experimentId, entry]));
   const experiments = results.map((result) => resultToReportEntry(result, entryById.get(result.experimentId)));
 
-  const championExperimentId = (champion.nightChampionExperimentId as string | undefined) ?? null;
+  // The night champion -- including its model path -- lives only in the shift's own persisted
+  // run state, never champion.json (see this module's docstring and docs/PLAN.md's FIX 1). The
+  // seeded "baseline" champion (set by runShift before any experiment runs) is not reported as a
+  // champion that "changed hands" tonight: only a real merge sets championExperimentId.
+  const nightChampion = readShiftState(paths.shiftStorePath)?.nightChampion ?? null;
+  const championExperimentId = nightChampion !== null && nightChampion.experimentId !== "baseline" ? nightChampion.experimentId : null;
   let comparison: ReportData["comparison"] = null;
   if (championExperimentId !== null) {
     const dataYamlPath = champion.dataYamlPath as string | undefined;
-    const championModelPath = champion.nightChampionModelPath as string | undefined;
+    const championModelPath = nightChampion?.modelPath;
     const baselineTestMap5095 = champion.baselineTestMap5095 as number | undefined;
     const baselineTestPerClass = asRecord(champion.baselineTestPerClass) as Readonly<
       Record<string, { readonly map50_95: number | null }>

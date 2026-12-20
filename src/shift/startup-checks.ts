@@ -111,26 +111,24 @@ export function checkOmegaModelAndApiKey(env: NodeJS.ProcessEnv = process.env): 
   return problems;
 }
 
-/** Checks that `championJsonPath` exists and declares a `championMarginMap5095` strictly greater
- * than its own `noise_floor_map50_95` -- the same strict-inequality rule
- * `baseline/setup-baseline.ts`'s `ensureNoiseMeasured` enforces at setup time, re-checked here so a
- * `champion.json` edited (or copied from elsewhere) after setup cannot silently violate it. */
-export function checkChampionMargin(championJsonPath: string): string[] {
+/** Checks that `championJsonPath` exists and that `marginMap5095` -- the ONE value the shift
+ * actually reads, from `CHAMPION_MARGIN_MAP50_95` in the environment (see `config/env.ts`'s
+ * `getChampionMarginMap5095`), never a copy sitting inside `champion.json` -- is strictly greater
+ * than `champion.json`'s own measured `noise_floor_map50_95`. This is the same strict-inequality
+ * rule `baseline/setup-baseline.ts`'s `ensureNoiseMeasured` enforces at setup time, re-checked here
+ * against the live environment value so the two can never silently drift apart. */
+export function checkChampionMargin(championJsonPath: string, marginMap5095: number): string[] {
   if (!existsSync(championJsonPath)) {
     return [`champion.json does not exist at ${championJsonPath}; run npm run setup-baseline first`];
   }
   const champion = readChampionJson(championJsonPath);
-  const margin = champion.championMarginMap5095;
   const noise = champion.noise_floor_map50_95;
-  if (typeof margin !== "number" || !Number.isFinite(margin)) {
-    return [`champion.json at ${championJsonPath} has no numeric championMarginMap5095`];
-  }
   if (typeof noise !== "number" || !Number.isFinite(noise)) {
     return [`champion.json at ${championJsonPath} has no numeric noise_floor_map50_95`];
   }
-  if (!(margin > noise)) {
+  if (!(marginMap5095 > noise)) {
     return [
-      `champion.json's championMarginMap5095 (${margin}) must be greater than its measured ` +
+      `CHAMPION_MARGIN_MAP50_95 (${marginMap5095}) must be greater than champion.json's measured ` +
         `noise_floor_map50_95 (${noise})`
     ];
   }
@@ -165,9 +163,15 @@ export function checkMainCheckoutClean(
 ): string[] {
   const problems: string[] = [];
   try {
-    const status = runFn(gitBin, ["status", "--porcelain"], repoDir);
+    // --untracked-files=no: the shift itself writes untracked files into the main checkout
+    // (runs/<night>/shift.log, and this repo's own runs/ directory in general) before and during
+    // every round; those must never block a start or a restart. Only TRACKED changes -- an
+    // uncommitted edit to a file git already knows about -- make the checkout "not clean" here.
+    const status = runFn(gitBin, ["status", "--porcelain", "--untracked-files=no"], repoDir);
     if (status.trim().length > 0) {
-      problems.push(`the main checkout at ${repoDir} is not clean (git status --porcelain is non-empty)`);
+      problems.push(
+        `the main checkout at ${repoDir} is not clean (git status --porcelain --untracked-files=no is non-empty)`
+      );
     }
   } catch (error) {
     problems.push(`could not read git status for ${repoDir}: ${String(error)}`);
@@ -212,6 +216,9 @@ export interface RunStartupChecksOptions {
   readonly repoDir: string;
   readonly mainBranch?: string;
   readonly championJsonPath: string;
+  /** The margin the shift will actually use (read from `CHAMPION_MARGIN_MAP50_95`), checked
+   * against `champion.json`'s measured noise floor -- see `checkChampionMargin`. */
+  readonly championMarginMap5095: number;
   readonly visionWorkDir: string | undefined;
   readonly visionDataDir: string | undefined;
   readonly ghAuthRunFn?: RunCommandFn;
@@ -234,7 +241,7 @@ export function runStartupChecks(options: RunStartupChecksOptions): RunStartupCh
   const problems: string[] = [...checkBinsResolvable(options.resolveFns)];
 
   problems.push(...checkOmegaModelAndApiKey(env));
-  problems.push(...checkChampionMargin(options.championJsonPath));
+  problems.push(...checkChampionMargin(options.championJsonPath, options.championMarginMap5095));
   problems.push(...checkDirectoryExists("VISION_WORK_DIR", options.visionWorkDir));
   problems.push(...checkDirectoryExists("VISION_DATA_DIR", options.visionDataDir));
 

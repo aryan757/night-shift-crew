@@ -74,9 +74,11 @@ function buildLimits(): ShiftLimits {
 
 export async function main(): Promise<number> {
   const repoDir = getRepoDir();
+  const championMarginMap5095 = getChampionMarginMap5095();
   const check = runStartupChecks({
     repoDir,
     championJsonPath: getChampionJsonPath(),
+    championMarginMap5095,
     visionWorkDir: getEnv("VISION_WORK_DIR"),
     visionDataDir: getEnv("VISION_DATA_DIR")
   });
@@ -96,7 +98,7 @@ export async function main(): Promise<number> {
     tirionBin: getTirionBin(),
     pythonBin: getVisionPythonBin(),
     autoMerge: getAutoMerge(),
-    championMarginMap5095: getChampionMarginMap5095(),
+    championMarginMap5095,
     sonarQubeUrl: getSonarQubeUrl(),
     sonarQubeProjectKey: getSonarQubeProjectKey(),
     epochsOverride: getEpochsOverride(),

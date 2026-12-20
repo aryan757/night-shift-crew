@@ -284,6 +284,7 @@ afterEach(() => {
 const LIMITS_ONE: ShiftLimits = { shiftHours: 1, maxExperimentsPerNight: 1, maxTirionRunsPerNight: 12 };
 
 test("a single winning experiment merges, updates the champion, and writes the report files", async () => {
+  const championJsonBefore = readFileSync(env.paths.championJsonPath, "utf8");
   const deps = env.makeDeps({ proposals: [defaultProposal("exp-1")], challengerScores: [0.9] });
   const summary = await runShift(env.paths, LIMITS_ONE, deps);
 
@@ -292,9 +293,17 @@ test("a single winning experiment merges, updates the champion, and writes the r
   assert.equal(env.calls.prCreates.length, 1);
   assert.equal(env.calls.merges.length, 1);
 
-  const champion = JSON.parse(readFileSync(env.paths.championJsonPath, "utf8"));
-  assert.equal(champion.nightChampionExperimentId, "exp-1");
-  assert.equal(champion.nightChampionScore, 0.9);
+  // The night champion (including its model path) lives only in the shift's own persisted run
+  // state, never champion.json (docs/PLAN.md FIX 1) -- champion.json stays byte-identical to what
+  // `npm run setup-baseline` wrote, so a tracked-changes-only clean-checkout check never sees a
+  // diff there after a merge.
+  const shiftState = JSON.parse(readFileSync(env.paths.shiftStorePath, "utf8"));
+  assert.equal(shiftState.nightChampion.experimentId, "exp-1");
+  assert.equal(shiftState.nightChampion.score, 0.9);
+  assert.ok(typeof shiftState.nightChampion.modelPath === "string" && shiftState.nightChampion.modelPath.length > 0);
+
+  const championJsonAfter = readFileSync(env.paths.championJsonPath, "utf8");
+  assert.equal(championJsonAfter, championJsonBefore, "champion.json must be byte-identical before and after a shift with a merge");
 
   assert.ok(existsSync(join(env.paths.reportDir, "report.md")));
   assert.ok(existsSync(join(env.paths.reportDir, "report.html")));
