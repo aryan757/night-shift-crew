@@ -136,3 +136,63 @@ export function getAutoMerge(): boolean {
 export function getRunStorePath(): string {
   return getEnv("RUN_STORE_PATH", "./runs")!;
 }
+
+/** Cap on experiments started in one shift, per docs/PLAN.md's Milestone 10 env var (distinct from
+ * the Milestone-1-era `MAX_ISSUES_PER_NIGHT`). Undefined means the caller should apply its own
+ * default (the shift orchestrator uses 20). */
+export function getMaxExperimentsPerNight(): number | undefined {
+  const raw = getEnv("MAX_EXPERIMENTS_PER_NIGHT");
+  return raw === undefined ? undefined : parseNonNegativeInt("MAX_EXPERIMENTS_PER_NIGHT", raw);
+}
+
+/** The vision/ data directory (`VISION_DATA_DIR`), required before any data-prep or baseline step
+ * runs. */
+export function getVisionDataDir(): string {
+  return requireEnv("VISION_DATA_DIR");
+}
+
+/** The vision/ work directory (`VISION_WORK_DIR`, git-ignored): where training/eval artifacts,
+ * weights and checkpoints live. Required before any training/eval step runs. */
+export function getVisionWorkDir(): string {
+  return requireEnv("VISION_WORK_DIR");
+}
+
+/** The margin (in val mAP50-95) a challenger must beat the current champion by, read from
+ * `CHAMPION_MARGIN_MAP50_95`. A startup check (see `shift/startup-checks.ts`) asserts this exceeds
+ * the measured noise floor stored in `champion.json`. */
+export function getChampionMarginMap5095(): number {
+  return parsePositiveNumber("CHAMPION_MARGIN_MAP50_95", requireEnv("CHAMPION_MARGIN_MAP50_95"));
+}
+
+/** This project's own checkout root, defaulting to the current working directory -- every CLI entry
+ * point in this project is invoked from the repo root, so this only needs overriding in a test. */
+export function getRepoDir(): string {
+  return getEnv("NSV_REPO_DIR", process.cwd())!;
+}
+
+/** Path to the committed `champion.json`, defaulting to `<repoDir>/champion.json` (see
+ * `baseline/setup-baseline-cli.ts`'s matching default). */
+export function getChampionJsonPath(): string {
+  return getEnv("NSV_CHAMPION_JSON_PATH", `${getRepoDir()}/champion.json`)!;
+}
+
+/** Per-experiment wall-clock training time limit in minutes, read from
+ * `EXPERIMENT_TIME_LIMIT_MINUTES`. Undefined means the caller should apply its own default (the
+ * Python trainer's own `ExperimentConfig.time_limit_minutes` default). */
+export function getExperimentTimeLimitMinutes(): number | undefined {
+  const raw = getEnv("EXPERIMENT_TIME_LIMIT_MINUTES");
+  return raw === undefined ? undefined : parsePositiveNumber("EXPERIMENT_TIME_LIMIT_MINUTES", raw);
+}
+
+/** Rehearsal-mode override for the Python trainer's epoch count (`EPOCHS_OVERRIDE`), e.g. "1" for a
+ * short real run before the night (docs/PLAN.md Milestone 10, item 5). Undefined means no override:
+ * each experiment's own catalogue-chosen (or default) epoch count is used unchanged. */
+export function getEpochsOverride(): number | undefined {
+  const raw = getEnv("EPOCHS_OVERRIDE");
+  if (raw === undefined) return undefined;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error(`Environment variable EPOCHS_OVERRIDE must be a positive integer, got: ${raw}`);
+  }
+  return value;
+}
