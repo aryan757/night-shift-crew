@@ -138,6 +138,46 @@ def test_train_experiment_resumes_on_a_second_call_for_the_same_experiment(tmp_p
     assert summary["resumed"] is True
 
 
+def test_experiment_config_round_trips_unknown_catalogue_keys_as_extra():
+    # A catalogue entry's settings (e.g. augment_flip's "fliplr") have no field of their own
+    # on ExperimentConfig; from_dict must bucket them into `extra` rather than drop them, and
+    # as_dict must surface them back out, so the no-Tirion fallback path (which writes the
+    # Planner's settings straight into this config with no code change) still reaches
+    # Ultralytics' model.train(**extra).
+    config = ExperimentConfig.from_dict({"epochs": 7, "fliplr": 0.5, "lr0": 0.02})
+    assert config.epochs == 7
+    assert config.extra == {"fliplr": 0.5, "lr0": 0.02}
+    as_dict = config.as_dict()
+    assert as_dict["epochs"] == 7
+    assert as_dict["fliplr"] == 0.5
+    assert as_dict["lr0"] == 0.02
+
+
+def test_experiment_config_from_dict_defaults_extra_to_empty():
+    config = ExperimentConfig.from_dict({"epochs": 3})
+    assert config.extra == {}
+    assert "fliplr" not in config.as_dict()
+
+
+def test_train_experiment_passes_extra_kwargs_through_to_the_train_fn(tmp_path):
+    calls = []
+    data_yaml_path = tmp_path / "data.yaml"
+    data_yaml_path.write_text("path: x\n")
+    work_dir = tmp_path / "work"
+
+    train_experiment(
+        experiment_id="exp-003",
+        config=ExperimentConfig.from_dict({"epochs": 2, "fliplr": 0.5}),
+        data_yaml_path=data_yaml_path,
+        work_dir=work_dir,
+        allowed_roots=[tmp_path],
+        train_fn=_fake_train_fn(calls),
+        download_fn=_fake_download_fn([]),
+    )
+
+    assert calls[0]["config"]["fliplr"] == 0.5
+
+
 def test_train_experiment_rejects_a_work_dir_outside_the_allowed_roots(tmp_path):
     trusted = tmp_path / "trusted"
     trusted.mkdir()

@@ -154,6 +154,10 @@ def _real_train_fn(
             name=project_dir.name,
             exist_ok=True,
             resume=resume,
+            # Any catalogue setting beyond this project's own fixed fields (augmentation,
+            # optimizer, loss-weight or freeze knobs) is passed straight through here; see
+            # ExperimentConfig.extra's docstring.
+            **config.extra,
         )
     save_dir = Path(results.save_dir)
     return {

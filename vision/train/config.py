@@ -7,7 +7,7 @@ every production experiment instead, per the plan's fairness rules).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 DEFAULT_MODEL = "yolo26n.pt"
 DEFAULT_IMGSZ = 512
@@ -35,6 +35,15 @@ class ExperimentConfig:
     seed: int = DEFAULT_SEED
     deterministic: bool = True
     time_limit_minutes: float = DEFAULT_TIME_LIMIT_MINUTES
+    # Any catalogue setting (vision/catalogue/experiments.json) that is not one of this
+    # dataclass's own fields -- e.g. augmentation/optimizer/loss knobs like scale, fliplr,
+    # lr0, box, freeze -- lands here instead of being silently dropped by from_dict, and is
+    # passed straight through to Ultralytics' model.train(**extra) by the real train fn (see
+    # train.trainer._real_train_fn). Keeps this project's fixed, named arguments explicit
+    # while still letting the catalogue's full range of experiments actually take effect,
+    # including the no-Tirion fallback path (fixer/fallback.ts), which writes the Planner's
+    # settings straight into this config with no code change of its own.
+    extra: dict = field(default_factory=dict)
 
     def with_seed(self, seed: int) -> "ExperimentConfig":
         """Returns a copy of this config with a different seed.
@@ -56,11 +65,26 @@ class ExperimentConfig:
             "seed": self.seed,
             "deterministic": self.deterministic,
             "time_limit_minutes": self.time_limit_minutes,
+            **self.extra,
         }
+
+    _KNOWN_FIELDS = (
+        "model",
+        "imgsz",
+        "epochs",
+        "batch",
+        "device",
+        "seed",
+        "deterministic",
+        "time_limit_minutes",
+    )
 
     @staticmethod
     def from_dict(data: dict) -> "ExperimentConfig":
         defaults = ExperimentConfig()
+        extra = {
+            key: value for key, value in data.items() if key not in ExperimentConfig._KNOWN_FIELDS
+        }
         return ExperimentConfig(
             model=data.get("model", defaults.model),
             imgsz=data.get("imgsz", defaults.imgsz),
@@ -72,4 +96,5 @@ class ExperimentConfig:
             time_limit_minutes=data.get(
                 "time_limit_minutes", defaults.time_limit_minutes
             ),
+            extra=extra,
         )
