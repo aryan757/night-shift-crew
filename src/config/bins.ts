@@ -8,12 +8,19 @@
  * PATH is never consulted at the point of the call.
  *
  * Each getter reads its own environment variable (`GIT_BIN`, `GH_BIN`, `TIRION_BIN`,
- * `VISION_PYTHON`), falling back to this Mac's known install location when unset, and validates
- * the result before returning it: the path must be absolute, must exist, and must be executable
- * (checked with `fs.accessSync(path, fs.constants.X_OK)`, which also catches a path that exists
- * but is not a file a process can be started from). A path that fails any of those checks throws
- * `InvalidBinPathError` immediately, rather than letting a later `execFileSync`/`spawnSync` call
- * fail with a less specific error or, worse, silently fall back to a PATH lookup.
+ * `VISION_PYTHON`). When the variable is unset or empty, it falls back to the FIRST existing
+ * executable from a fixed, absolute candidate list for that binary (one entry per OS/package-
+ * manager layout this project runs on: Homebrew on macOS, Homebrew/local on Linux, and the
+ * distro's own /usr/bin) -- never a PATH search: every candidate is itself an absolute path,
+ * tried in order with `fs.existsSync`, so no writable directory on PATH is ever consulted. An
+ * explicit env value is never matched against the candidate list; it is validated on its own and
+ * must itself be absolute, existing and executable, or the lookup fails loudly rather than
+ * silently falling back to a default. The path must be absolute, must exist, and must be
+ * executable (checked with `fs.accessSync(path, fs.constants.X_OK)`, which also catches a path
+ * that exists but is not a file a process can be started from). A path that fails any of those
+ * checks throws `InvalidBinPathError` immediately, rather than letting a later
+ * `execFileSync`/`spawnSync` call fail with a less specific error or, worse, silently fall back to
+ * a PATH lookup.
  */
 
 import { accessSync, constants as fsConstants, existsSync, statSync } from "node:fs";
@@ -61,31 +68,62 @@ export function requireExecutablePath(envName: string, path: string): string {
   return path;
 }
 
-/** Reads `envName`, falling back to `defaultPath` when unset or empty, expands a leading `~`, and
- * validates the result with `requireExecutablePath`. */
-function resolveBin(envName: string, defaultPath: string): string {
-  const raw = process.env[envName];
-  const candidate = raw === undefined || raw === "" ? defaultPath : raw;
-  return requireExecutablePath(envName, expandHome(candidate));
+/** Fixed, absolute candidate paths for each binary this project shells out to, one entry per
+ * OS/package-manager layout it runs on. Never a PATH search: every entry here is itself an
+ * absolute path, and `firstExisting` only ever calls `fs.existsSync` on these literal strings. */
+export const GIT_BIN_CANDIDATES: readonly string[] = Object.freeze([
+  "/opt/homebrew/bin/git", // macOS, Homebrew on Apple Silicon
+  "/usr/local/bin/git", // macOS, Homebrew on Intel (or a local install)
+  "/usr/bin/git" // Linux distros, including GitHub Actions' ubuntu-latest runners
+]);
+
+export const GH_BIN_CANDIDATES: readonly string[] = Object.freeze([
+  "/opt/homebrew/bin/gh",
+  "/usr/local/bin/gh",
+  "/usr/bin/gh"
+]);
+
+/** `~/.local/bin/tirion` expanded eagerly (not lazily like `expandHome` elsewhere), since this is
+ * a candidate-list entry evaluated once at module load, before any env var is read. */
+export const TIRION_BIN_CANDIDATES: readonly string[] = Object.freeze([expandHome("~/.local/bin/tirion")]);
+
+/** The first candidate in `candidates` that exists on disk, or `undefined` if none do. Existence
+ * only -- not executability -- so the caller's own `requireExecutablePath` call still reports a
+ * precise reason (not executable, not a regular file, ...) for whichever candidate is chosen. */
+export function firstExisting(candidates: readonly string[]): string | undefined {
+  return candidates.find((candidate) => existsSync(candidate));
 }
 
-// Defaults for this project's own development Mac (Homebrew on Apple Silicon, and Tirion's
-// default user-local install location); every one is overridable via its env var for a different
-// machine or CI image.
-const DEFAULT_GIT_BIN = "/opt/homebrew/bin/git";
-const DEFAULT_GH_BIN = "/opt/homebrew/bin/gh";
-const DEFAULT_TIRION_BIN = "~/.local/bin/tirion";
+/** Reads `envName`; when set and non-empty, validates that value directly (never matched against
+ * `candidates`). When unset or empty, picks the first existing path in `candidates` (see
+ * `firstExisting`) and validates that instead, throwing `InvalidBinPathError` naming `envName` if
+ * none of the candidates exist either. */
+function resolveBin(envName: string, candidates: readonly string[]): string {
+  const raw = process.env[envName];
+  if (raw !== undefined && raw !== "") {
+    return requireExecutablePath(envName, expandHome(raw));
+  }
+  const found = firstExisting(candidates);
+  if (found === undefined) {
+    throw new InvalidBinPathError(
+      envName,
+      candidates.join(", "),
+      "none of the known candidate paths exist; set this variable explicitly"
+    );
+  }
+  return requireExecutablePath(envName, found);
+}
 
 export function getGitBin(): string {
-  return resolveBin("GIT_BIN", DEFAULT_GIT_BIN);
+  return resolveBin("GIT_BIN", GIT_BIN_CANDIDATES);
 }
 
 export function getGhBin(): string {
-  return resolveBin("GH_BIN", DEFAULT_GH_BIN);
+  return resolveBin("GH_BIN", GH_BIN_CANDIDATES);
 }
 
 export function getTirionBin(): string {
-  return resolveBin("TIRION_BIN", DEFAULT_TIRION_BIN);
+  return resolveBin("TIRION_BIN", TIRION_BIN_CANDIDATES);
 }
 
 /** `VISION_PYTHON` has no built-in default (unlike `GIT_BIN`/`GH_BIN`/`TIRION_BIN`): which venv
