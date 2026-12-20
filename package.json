@@ -4,7 +4,7 @@
   "private": true,
   "description": "An Omega agent team that fixes SonarQube issues in a separate target repo overnight.",
   "type": "module",
-  "license": "Apache-2.0",
+  "license": "AGPL-3.0-only",
   "engines": {
     "node": ">=22.18.0"
   },

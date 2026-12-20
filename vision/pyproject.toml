@@ -1,3 +1,10 @@
+[project]
+name = "night-shift-vision"
+version = "0.1.0"
+# AGPL-3.0-only: Ultralytics YOLO (vision/train, vision/eval depend on it at
+# runtime) is itself licensed AGPL-3.0; see the repo root LICENSE and README.
+license = "AGPL-3.0-only"
+
 [tool.pytest.ini_options]
 # "." here is this file's own directory (vision/), run from inside it, so
 # "dataprep", "eval", "train", etc. (added in later milestones) import as
