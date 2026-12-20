@@ -41,6 +41,18 @@ if [ "$1" = "worktree" ]; then
     echo "{\"schema\":1,\"command\":\"worktree.remove\",\"data\":[]}"
     exit 0
   fi
+  if [ "$2" = "list" ]; then
+    if [ -n "${FAKE_TIRION_WORKTREE_LIST_FAILURE:-}" ]; then
+      echo "fake-tirion: simulated worktree list failure" >&2
+      exit 1
+    fi
+    if [ -n "${FAKE_TIRION_WORKTREE_LIST_JSON:-}" ]; then
+      echo "$FAKE_TIRION_WORKTREE_LIST_JSON"
+    else
+      echo '{"schema":1,"command":"worktree.list","data":{"worktrees":[]}}'
+    fi
+    exit 0
+  fi
   echo "fake-tirion: unsupported worktree subcommand" >&2
   exit 2
 fi

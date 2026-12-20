@@ -31,6 +31,7 @@ interface Calls {
   readonly prCreates: Array<readonly string[]>;
   readonly merges: Array<readonly string[]>;
   readonly tirionPrompts: TirionPromptRunResult[];
+  readonly tirionWorktreeRemoves: string[];
 }
 
 interface OpenPr {
@@ -74,7 +75,7 @@ function makeEnv(): TestEnv {
     })
   );
 
-  const calls: Calls = { prCreates: [], merges: [], tirionPrompts: [] };
+  const calls: Calls = { prCreates: [], merges: [], tirionPrompts: [], tirionWorktreeRemoves: [] };
   const state = { openPrs: new Map<string, OpenPr>(), nextPrNumber: 1 };
 
   function makeDeps(
@@ -126,7 +127,10 @@ function makeEnv(): TestEnv {
       mkdirSync(worktreePath, { recursive: true });
       return { slug: options.slug, branch: options.branch, path: worktreePath };
     };
-    const tirionWorktreeRemoveFn = () => ({ ok: true });
+    const tirionWorktreeRemoveFn = (removeOptions: { readonly slug: string }) => {
+      calls.tirionWorktreeRemoves.push(removeOptions.slug);
+      return { ok: true };
+    };
 
     const runTirionPromptFn = (_options: RunTirionPromptOptions): TirionPromptRunResult => {
       const mode = tirionModes[Math.min(tirionModeIndex, tirionModes.length - 1)]!;
@@ -375,44 +379,38 @@ test("three cluster-exhausted rejections in a row force the Planner's next propo
 });
 
 test("restart safety: running the shift again after it stops does not repeat the first experiment's PR or merge", async () => {
-  // Simulates a kill mid-night (after exp-1 fully finished -- PR opened and merged -- but while
-  // exp-2's own training was genuinely in flight): the first runShift() call throws instead of
-  // returning, so it never reaches the end-of-night Reporter call, exactly like a real SIGKILL
-  // never lets the process finish its own function call either.
-  const limits: ShiftLimits = { shiftHours: 1, maxExperimentsPerNight: 2, maxTirionRunsPerNight: 12 };
-  let trainCallCount = 0;
-  const baseDeps1 = env.makeDeps({
-    proposals: [defaultProposal("exp-1"), defaultProposal("exp-2", "augment_flip")],
-    challengerScores: [0.9, 0.95]
-  });
-  const realRunPythonModuleFn = baseDeps1.runPythonModuleFn!;
+  // Simulates a kill right after exp-1 finished (PR opened, merged) but while the shift was still
+  // heartbeating out its own idle wait after hitting the experiment cap: the first runShift()
+  // call's sleepFn throws instead of resolving, so it never reaches the end-of-night Reporter call,
+  // exactly like a real SIGKILL never lets the process finish its own function call either. A
+  // per-experiment exception (the OTHER kind of "stop") is deliberately NOT how this is simulated:
+  // see the error-isolation test below for that -- it is now caught and recovered from, by design,
+  // so it can no longer stand in for a genuine kill.
+  const limits1: ShiftLimits = { shiftHours: 1, maxExperimentsPerNight: 1, maxTirionRunsPerNight: 12 };
+  const baseDeps1 = env.makeDeps({ proposals: [defaultProposal("exp-1")], challengerScores: [0.9] });
   const deps1: ShiftDeps = {
     ...baseDeps1,
-    runPythonModuleFn: (pythonBin, worktreeDir, moduleName, args) => {
-      if (moduleName === "train.trainer" && args.includes("exp-2")) {
-        trainCallCount += 1;
-        throw new Error("simulated kill mid-training (test hook)");
-      }
-      return realRunPythonModuleFn(pythonBin, worktreeDir, moduleName, args);
+    sleepFn: async () => {
+      throw new Error("simulated kill mid-heartbeat (test hook)");
     }
   };
 
-  await assert.rejects(() => runShift(env.paths, limits, deps1), /simulated kill mid-training/);
-  assert.equal(trainCallCount, 1);
-  assert.equal(env.calls.prCreates.length, 1, "exp-1's PR only, exp-2 never got far enough to open one");
+  await assert.rejects(() => runShift(env.paths, limits1, deps1), /simulated kill mid-heartbeat/);
+  assert.equal(env.calls.prCreates.length, 1, "exp-1's PR only, the Reporter never got reached");
   assert.equal(env.calls.merges.length, 1);
   assert.ok(!existsSync(join(env.paths.reportDir, "report.md")), "the report never ran: the (simulated) process died first");
 
   const shiftStateAfterKill = JSON.parse(readFileSync(env.paths.shiftStorePath, "utf8"));
 
-  // A fresh process restarting after the kill starts its own challengerScores counter at index 0;
-  // only exp-2 actually runs this time (exp-1 is already "accepted"), so this array's one entry is
-  // exp-2's own challenger score, matching deps1's second value above.
+  const limits2: ShiftLimits = { shiftHours: 1, maxExperimentsPerNight: 2, maxTirionRunsPerNight: 12 };
+  // exp-1 is already "accepted" in the history (not "pending"), so this restart proposes exp-2
+  // fresh -- its own first (and only) proposal, unlike a resumed-"pending" experiment, which
+  // would instead reuse its ORIGINAL proposal without calling the Planner again at all.
   const deps2 = env.makeDeps({
-    proposals: [defaultProposal("exp-1"), defaultProposal("exp-2", "augment_flip")],
+    proposals: [defaultProposal("exp-2", "augment_flip")],
     challengerScores: [0.95]
   });
-  const summary2 = await runShift(env.paths, limits, deps2);
+  const summary2 = await runShift(env.paths, limits2, deps2);
 
   // Only exp-2 ran after the restart: exp-1 (already "accepted" in the on-disk history before the
   // kill) was never redone, so its PR/merge counts stayed exactly where the first run left them.
@@ -423,6 +421,93 @@ test("restart safety: running the shift again after it stops does not repeat the
   assert.equal(env.calls.prCreates.length, 2, "exactly one new PR for exp-2, none repeated for exp-1");
   assert.equal(env.calls.merges.length, 2, "exactly one new merge for exp-2, none repeated for exp-1");
   assert.ok(existsSync(join(env.paths.reportDir, "report.md")), "the report ran exactly once, after the night actually finished");
+});
+
+test("a retry inside the same experiment reuses the already-created worktree instead of calling tirion worktree add again", async () => {
+  const limits: ShiftLimits = { shiftHours: 1, maxExperimentsPerNight: 1, maxTirionRunsPerNight: 12 };
+  let worktreeAddCount = 0;
+  let localTestCallCount = 0;
+  const baseDeps = env.makeDeps({ proposals: [defaultProposal("exp-1")], challengerScores: [0.9] });
+  const realTirionWorktreeAddFn = baseDeps.tirionWorktreeAddFn!;
+  const deps: ShiftDeps = {
+    ...baseDeps,
+    tirionWorktreeAddFn: (options) => {
+      worktreeAddCount += 1;
+      return realTirionWorktreeAddFn(options);
+    },
+    runLocalTestsFn: () => {
+      localTestCallCount += 1;
+      // Fails the very first local-test run (attempt 1), forcing a retry inside the same
+      // experiment; passes on every later attempt.
+      return { passed: localTestCallCount > 1, output: "" };
+    }
+  };
+
+  const summary = await runShift(env.paths, limits, deps);
+
+  assert.equal(summary.experimentResults[0]!.outcome, "kept");
+  assert.equal(localTestCallCount, 2, "attempt 1 failed, attempt 2 passed");
+  assert.equal(worktreeAddCount, 1, "the worktree was created once and reused on the retry, never recreated");
+
+  const history = JSON.parse(readFileSync(env.paths.historyPath, "utf8")) as Array<{
+    experimentId: string;
+    worktreePath?: string;
+    worktreeMode?: string;
+  }>;
+  const exp1Entry = history.find((entry) => entry.experimentId === "exp-1");
+  assert.equal(exp1Entry?.worktreeMode, "tirion");
+  assert.ok(typeof exp1Entry?.worktreePath === "string" && exp1Entry.worktreePath.length > 0);
+});
+
+test("an unexpected error inside one experiment is recorded as a loss, cleaned up, and the shift continues with the next experiment", async () => {
+  const limits: ShiftLimits = { shiftHours: 1, maxExperimentsPerNight: 3, maxTirionRunsPerNight: 12 };
+  let trainCallCount = 0;
+  const baseDeps = env.makeDeps({
+    proposals: [
+      defaultProposal("exp-1"),
+      defaultProposal("exp-2", "augment_flip"),
+      { ...defaultProposal("exp-3", "augment_flip"), settings: { fliplr: 0.7 } }
+    ],
+    // exp-2's crash happens inside train.trainer, before its own "-val" eval ever runs, so this
+    // array has only exp-1's and exp-3's scores -- exp-2 never increments the fake harness's own
+    // challengerIndex counter.
+    challengerScores: [0.9, 0.97]
+  });
+  const realRunPythonModuleFn = baseDeps.runPythonModuleFn!;
+  const deps: ShiftDeps = {
+    ...baseDeps,
+    runPythonModuleFn: (pythonBin, worktreeDir, moduleName, args) => {
+      if (moduleName === "train.trainer" && args.includes("exp-2")) {
+        trainCallCount += 1;
+        throw new Error("simulated unexpected training crash (test hook)");
+      }
+      return realRunPythonModuleFn(pythonBin, worktreeDir, moduleName, args);
+    }
+  };
+
+  const summary = await runShift(env.paths, limits, deps);
+
+  assert.equal(trainCallCount, 1, "the crash happened exactly once, inside exp-2's own training step");
+  assert.equal(summary.experimentResults.length, 3, "the shift did not stop after exp-2's unexpected error");
+  assert.equal(summary.experimentResults[0]!.outcome, "kept");
+  assert.equal(summary.experimentResults[1]!.outcome, "rejected");
+  assert.equal(summary.experimentResults[1]!.rejectionReason, "error");
+  assert.match(summary.experimentResults[1]!.note ?? "", /error: simulated unexpected training crash/);
+  assert.equal(summary.experimentResults[2]!.outcome, "kept", "the shift continued with exp-3 after exp-2's unexpected error");
+
+  const history = JSON.parse(readFileSync(env.paths.historyPath, "utf8")) as Array<{
+    experimentId: string;
+    outcome: string;
+    note?: string;
+  }>;
+  const exp2Entry = history.find((entry) => entry.experimentId === "exp-2");
+  assert.equal(exp2Entry?.outcome, "rejected");
+  assert.match(exp2Entry?.note ?? "", /error: simulated unexpected training crash/);
+
+  assert.equal(env.calls.prCreates.length, 2, "exp-1 and exp-3 each opened a PR; exp-2 never got far enough to");
+  assert.equal(env.calls.merges.length, 2);
+  assert.equal(env.calls.tirionWorktreeRemoves.length, 1, "exp-2's worktree was cleaned up best-effort");
+  assert.ok(existsSync(join(env.paths.reportDir, "report.md")), "the shift finished normally and wrote the report");
 });
 
 test("the shift log contains a start line, at least one heartbeat line, and an end line", async () => {

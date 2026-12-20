@@ -9,8 +9,10 @@ import {
   TirionCliError,
   buildTirionPrompt,
   classifyTirionResult,
+  findWorktreeEntry,
   runTirionPrompt,
   tirionWorktreeAdd,
+  tirionWorktreeList,
   tirionWorktreeRemove
 } from "../../src/tirion/runner.js";
 
@@ -22,6 +24,8 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "nsv-tirion-runner-"));
   delete process.env.FAKE_TIRION_PROMPT_MODE;
   delete process.env.FAKE_TIRION_WORKTREE_ROOT;
+  delete process.env.FAKE_TIRION_WORKTREE_LIST_JSON;
+  delete process.env.FAKE_TIRION_WORKTREE_LIST_FAILURE;
 });
 
 afterEach(() => {
@@ -79,6 +83,35 @@ test("tirionWorktreeAdd throws TirionCliError on a non-zero exit", () => {
 test("tirionWorktreeRemove reports ok on the fake tirion's successful exit", () => {
   const result = tirionWorktreeRemove({ tirionBin: FAKE_TIRION_PATH, repoDir: dir, slug: "exp-1" });
   assert.equal(result.ok, true);
+});
+
+test("tirionWorktreeList parses the fake tirion's JSON and findWorktreeEntry finds a worktree by slug", () => {
+  process.env.FAKE_TIRION_WORKTREE_LIST_JSON = JSON.stringify({
+    schema: 1,
+    command: "worktree.list",
+    data: { worktrees: [{ slug: "exp-1", branch: "exp/1", path: "/home/user/Tirion/Worktrees/repo/exp-1" }] }
+  });
+
+  const result = tirionWorktreeList({ tirionBin: FAKE_TIRION_PATH, repoDir: dir });
+  const found = findWorktreeEntry(result, "exp-1");
+
+  assert.deepEqual(found, { slug: "exp-1", branch: "exp/1", path: "/home/user/Tirion/Worktrees/repo/exp-1" });
+});
+
+test("findWorktreeEntry returns undefined when tirionWorktreeList has no matching slug", () => {
+  process.env.FAKE_TIRION_WORKTREE_LIST_JSON = JSON.stringify({
+    schema: 1,
+    command: "worktree.list",
+    data: { worktrees: [{ slug: "exp-other", branch: "exp/other", path: "/some/path" }] }
+  });
+
+  const result = tirionWorktreeList({ tirionBin: FAKE_TIRION_PATH, repoDir: dir });
+  assert.equal(findWorktreeEntry(result, "exp-1"), undefined);
+});
+
+test("tirionWorktreeList throws TirionCliError on a non-zero exit", () => {
+  process.env.FAKE_TIRION_WORKTREE_LIST_FAILURE = "1";
+  assert.throws(() => tirionWorktreeList({ tirionBin: FAKE_TIRION_PATH, repoDir: dir }), TirionCliError);
 });
 
 test("runTirionPrompt and classifyTirionResult: success", () => {

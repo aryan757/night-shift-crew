@@ -37,7 +37,7 @@ export interface ReportExperimentEntry {
   readonly rationale: string;
   readonly outcome: "kept" | "rejected" | "needs_human";
   /** Why a rejected/needs_human experiment ended that way; absent for "kept". */
-  readonly rejectionReason?: "tests" | "reviewer" | "allowlist" | "judge" | "gate" | "fallback_no_tirion" | "fixer" | "no_proposal";
+  readonly rejectionReason?: "tests" | "reviewer" | "allowlist" | "judge" | "gate" | "fallback_no_tirion" | "fixer" | "no_proposal" | "error";
   readonly valMap5095: number | null;
   readonly prUrl?: string;
   readonly note?: string;

@@ -49,7 +49,10 @@ import { readChampionJson } from "../checkpoint/champion-json.js";
 import { getAttempts, isStepDone, markStepDone, recordAttempt } from "../checkpoint/experiment-store.js";
 import {
   readExperimentHistory,
+  readExperimentWorktree,
+  recordExperimentError,
   recordExperimentOutcome,
+  recordExperimentWorktreePath,
   recordProposedExperiment,
   type ExperimentHistoryEntry
 } from "../checkpoint/experiment-history.js";
@@ -77,13 +80,16 @@ import { runPythonModule, type PythonToolStepResult } from "../steps/python-runn
 import {
   buildTirionPrompt,
   classifyTirionResult,
+  findWorktreeEntry,
   runTirionPrompt,
   tirionWorktreeAdd,
+  tirionWorktreeList,
   tirionWorktreeRemove,
   type RunTirionPromptOptions,
   type TirionPromptRunResult,
   type TirionWorktreeAddOptions,
   type TirionWorktreeInfo,
+  type TirionWorktreeListOptions,
   type TirionWorktreeRemoveOptions
 } from "../tirion/runner.js";
 
@@ -143,6 +149,7 @@ export interface ShiftDeps {
   readonly runLocalTestsFn?: RunLocalTestsFn;
   readonly gitDiffNameOnlyFn?: GitDiffNameOnlyFn;
   readonly tirionWorktreeAddFn?: (options: TirionWorktreeAddOptions) => TirionWorktreeInfo;
+  readonly tirionWorktreeListFn?: (options: TirionWorktreeListOptions) => unknown;
   readonly tirionWorktreeRemoveFn?: (options: TirionWorktreeRemoveOptions) => { readonly ok: boolean };
   readonly runTirionPromptFn?: (options: RunTirionPromptOptions) => TirionPromptRunResult;
   /** Overrides the real Analyst+Planner/Reviewer/Reporter agent-workflow calls. Every one defaults
@@ -160,11 +167,26 @@ function nowIso(): string {
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-function defaultRunLocalTests(worktreeDir: string, pythonBin: string): { passed: boolean; output: string } {
+/** The minimal environment local tests run with: `PATH` and `HOME` (both needed for the Python
+ * interpreter and its own temp/cache handling to work at all), and nothing else -- never the
+ * shift's own full environment, which carries `OMEGA_MODEL`'s API key, `CHAMPION_MARGIN_MAP50_95`,
+ * and every other `.env` setting. A real rehearsal found a local test (`measure_noise.py`'s own
+ * stdout-exactness test) failing specifically because it inherited the shift's real
+ * `CHAMPION_MARGIN_MAP50_95`, which happened to equal that test's fake noise floor; local tests
+ * must never depend on, or be broken by, whatever the night's own configuration happens to be. */
+export function minimalTestEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const minimal: NodeJS.ProcessEnv = {};
+  if (env.PATH !== undefined) minimal.PATH = env.PATH;
+  if (env.HOME !== undefined) minimal.HOME = env.HOME;
+  return minimal;
+}
+
+export function defaultRunLocalTests(worktreeDir: string, pythonBin: string): { passed: boolean; output: string } {
   try {
     const output = execFileSync(pythonBin, ["-m", "pytest", "-q"], {
       cwd: join(worktreeDir, "vision"),
-      encoding: "utf8"
+      encoding: "utf8",
+      env: minimalTestEnv()
     });
     return { passed: true, output };
   } catch (error) {
@@ -185,6 +207,7 @@ function resolveDeps(deps: ShiftDeps) {
     runLocalTestsFn: deps.runLocalTestsFn ?? ((worktreeDir: string) => defaultRunLocalTests(worktreeDir, deps.pythonBin)),
     gitDiffNameOnlyFn: deps.gitDiffNameOnlyFn,
     tirionWorktreeAddFn: deps.tirionWorktreeAddFn ?? tirionWorktreeAdd,
+    tirionWorktreeListFn: deps.tirionWorktreeListFn ?? tirionWorktreeList,
     tirionWorktreeRemoveFn: deps.tirionWorktreeRemoveFn ?? tirionWorktreeRemove,
     runTirionPromptFn: deps.runTirionPromptFn ?? runTirionPrompt,
     tirionTimeoutSeconds: deps.tirionTimeoutSeconds ?? 1800,
@@ -198,9 +221,20 @@ function resolveDeps(deps: ShiftDeps) {
 
 type ResolvedDeps = ReturnType<typeof resolveDeps>;
 
-/** Creates (or, if it already exists on disk from a prior attempt before a kill, reuses) the git
- * worktree + branch for `experimentId`: via `tirion worktree add` on the real Fixer path, or a
- * plain `git worktree add -b` on the no-Tirion fallback path (which never calls Tirion at all). */
+/** Creates (or reuses, on a retry or a restart) the git worktree + branch for `experimentId`:
+ * via `tirion worktree add` on the real Fixer path, or a plain `git worktree add -b` on the
+ * no-Tirion fallback path (which never calls Tirion at all).
+ *
+ * `tirion worktree add` creates its worktrees under its own fixed location
+ * (`~/Tirion/Worktrees/<repo>/<slug>`), never at the path this project itself would have guessed
+ * (`worktreePath`, under `paths.worktreesDir`) -- a real rehearsal found exactly this bug: checking
+ * `existsSync(worktreePath)` against the WRONG path never found the already-created worktree, so a
+ * retry called `tirion worktree add` again for the same slug, which fails ("no worktree was
+ * created: all 1 slug failed") and used to crash the whole shift. The real path `tirion worktree
+ * add` returns is now persisted in the experiment history (`recordExperimentWorktreePath`) and
+ * reused from there first; if that is missing (e.g. a kill right between a successful `add` and
+ * this project recording it), `tirion worktree list --json` is asked for an existing worktree by
+ * slug before a second `add` is ever attempted. */
 function ensureWorktree(
   mode: "tirion" | "fallback",
   experimentId: string,
@@ -209,10 +243,22 @@ function ensureWorktree(
   paths: ShiftPaths,
   deps: ResolvedDeps
 ): { readonly path: string } {
-  if (existsSync(worktreePath)) {
-    return { path: worktreePath };
+  const recorded = readExperimentWorktree(paths.historyPath, experimentId);
+  if (recorded !== undefined && existsSync(recorded.worktreePath)) {
+    return { path: recorded.worktreePath };
   }
+
   if (mode === "tirion") {
+    try {
+      const listResult = deps.tirionWorktreeListFn({ tirionBin: deps.tirionBin, repoDir: paths.repoDir });
+      const found = findWorktreeEntry(listResult, experimentId);
+      if (found !== undefined) {
+        recordExperimentWorktreePath(paths.historyPath, experimentId, found.path, "tirion");
+        return { path: found.path };
+      }
+    } catch {
+      // tirion worktree list failing is not itself fatal here: fall through to creating a fresh one.
+    }
     const info = deps.tirionWorktreeAddFn({
       tirionBin: deps.tirionBin,
       repoDir: paths.repoDir,
@@ -220,11 +266,19 @@ function ensureWorktree(
       fromRef: deps.mainBranch,
       branch
     });
+    recordExperimentWorktreePath(paths.historyPath, experimentId, info.path, "tirion");
     return { path: info.path };
+  }
+
+  // The no-Tirion fallback's own plain `git worktree add`, created at a path THIS project
+  // controls (worktreePath, under paths.worktreesDir), so existsSync against it is trustworthy.
+  if (existsSync(worktreePath)) {
+    return { path: worktreePath };
   }
   const gitRunFn =
     deps.gitRunFn ?? ((repoDir: string, args: readonly string[]) => execFileSync(deps.gitBin, [...args], { cwd: repoDir, encoding: "utf8" }));
   gitRunFn(paths.repoDir, ["worktree", "add", "-b", branch, worktreePath, deps.mainBranch]);
+  recordExperimentWorktreePath(paths.historyPath, experimentId, worktreePath, "fallback");
   return { path: worktreePath };
 }
 
@@ -776,6 +830,29 @@ async function runNightReport(
   writeFileSync(join(paths.reportDir, "report.html"), buildReportHtml(reportData, narrative));
 }
 
+/** Best-effort cleanup of one experiment's worktree after an unexpected error (docs/PLAN.md
+ * Milestone 10 bug fix): reads the worktree path this project itself recorded for `experimentId`
+ * (see `recordExperimentWorktreePath`), and removes it the way it was created -- `git worktree
+ * remove` for a no-Tirion fallback worktree (recognized by living under `paths.worktreesDir`,
+ * which only the fallback path ever creates), or `tirion worktree remove` otherwise. Never throws:
+ * a cleanup failure here must not itself crash the shift, and nothing to clean up (no recorded
+ * path) is not an error either. */
+async function cleanupExperimentWorktreeBestEffort(experimentId: string, paths: ShiftPaths, deps: ResolvedDeps): Promise<void> {
+  try {
+    const recorded = readExperimentWorktree(paths.historyPath, experimentId);
+    if (recorded === undefined) return;
+    if (recorded.worktreeMode === "fallback") {
+      const gitRunFn =
+        deps.gitRunFn ?? ((repoDir: string, args: readonly string[]) => execFileSync(deps.gitBin, [...args], { cwd: repoDir, encoding: "utf8" }));
+      gitRunFn(paths.repoDir, ["worktree", "remove", recorded.worktreePath, "--force"]);
+    } else {
+      deps.tirionWorktreeRemoveFn({ tirionBin: deps.tirionBin, repoDir: paths.repoDir, slug: experimentId });
+    }
+  } catch {
+    // Best-effort: swallow every failure here.
+  }
+}
+
 export interface ShiftSummary {
   readonly shiftStartedAt: string;
   readonly shiftEndedAt: string;
@@ -841,16 +918,40 @@ export async function runShift(paths: ShiftPaths, limits: ShiftLimits, deps: Shi
         break;
       }
 
-      const { result, tirionRunsUsed: used } = await runOneExperiment(
-        experimentId,
-        resumedProposal,
-        paths,
-        limits,
-        resolved,
-        tirionRunsUsed
-      );
-      tirionRunsUsed = used;
-      results.push(result);
+      try {
+        const { result, tirionRunsUsed: used } = await runOneExperiment(
+          experimentId,
+          resumedProposal,
+          paths,
+          limits,
+          resolved,
+          tirionRunsUsed
+        );
+        tirionRunsUsed = used;
+        results.push(result);
+      } catch (error) {
+        // Only a STARTUP check may stop the shift (docs/PLAN.md Milestone 10 bug fix): an unexpected
+        // exception from anywhere inside one experiment -- a crashed subprocess, a malformed Tirion
+        // reply the validators didn't anticipate, a network error polling SonarQube, anything -- is
+        // logged, recorded as a loss in the experiment history, its worktree cleaned up best-effort,
+        // and the shift moves straight on to the next experiment rather than taking the whole night
+        // down with it.
+        const message = error instanceof Error ? error.message : String(error);
+        logStep(
+          paths.logPath,
+          `experiment ${experimentId}: unexpected error, recording as lost and continuing: ${message}`,
+          resolved.now
+        );
+        recordExperimentError(paths.historyPath, experimentId, message);
+        await cleanupExperimentWorktreeBestEffort(experimentId, paths, resolved);
+        results.push({
+          experimentId,
+          outcome: "rejected",
+          rejectionReason: "error",
+          valMap5095: null,
+          note: `error: ${message}`
+        });
+      }
       recordRoundCompleted(paths.shiftStorePath);
     }
 

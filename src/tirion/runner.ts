@@ -49,7 +49,7 @@ export class TirionCliError extends Error {
  * confirmable in this environment (worktree creation writes outside the sandbox), so this searches
  * for the entry by slug rather than assuming one fixed path through the JSON, while still failing
  * loudly (returning `undefined`) if no matching entry exists at all. */
-function findWorktreeEntry(value: unknown, targetSlug: string, depth = 0): TirionWorktreeInfo | undefined {
+export function findWorktreeEntry(value: unknown, targetSlug: string, depth = 0): TirionWorktreeInfo | undefined {
   if (depth > 6 || typeof value !== "object" || value === null) return undefined;
   if (!Array.isArray(value)) {
     const record = value as Record<string, unknown>;
@@ -104,6 +104,35 @@ export function tirionWorktreeAdd(options: TirionWorktreeAddOptions): TirionWork
     );
   }
   return entry;
+}
+
+export interface TirionWorktreeListOptions {
+  readonly tirionBin: string;
+  readonly repoDir: string;
+}
+
+/** Runs `tirion worktree list --json` and returns the raw parsed JSON (the same shape
+ * `tirionWorktreeAdd` searches with `findWorktreeEntry`), or throws `TirionCliError` on a non-zero
+ * exit or unparseable output. Used to find an experiment's own worktree by slug when this
+ * project's own record of its path is missing or stale (docs/PLAN.md Milestone 10 bug fix) --
+ * `tirion worktree add` creates worktrees under its own fixed location
+ * (`~/Tirion/Worktrees/<repo>/<slug>`), never wherever this project might otherwise guess, so a
+ * plain `fs.existsSync` on a guessed path can never find one that genuinely exists. */
+export function tirionWorktreeList(options: TirionWorktreeListOptions): unknown {
+  const result = spawnSync(options.tirionBin, ["worktree", "list", "--json"], {
+    cwd: options.repoDir,
+    encoding: "utf8"
+  });
+  const stdout = result.stdout ?? "";
+  const stderr = result.stderr ?? "";
+  if (result.status !== 0) {
+    throw new TirionCliError(`tirion worktree list failed (exit ${result.status})`, result.status, stdout, stderr);
+  }
+  try {
+    return JSON.parse(stdout);
+  } catch (error) {
+    throw new TirionCliError(`tirion worktree list printed non-JSON output: ${String(error)}`, result.status, stdout, stderr);
+  }
 }
 
 export interface TirionWorktreeRemoveOptions {

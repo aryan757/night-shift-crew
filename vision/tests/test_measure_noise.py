@@ -170,6 +170,9 @@ def test_write_noise_to_champion_json_rejects_a_path_outside_the_allowed_roots(t
 
 def test_main_errors_without_work_dir(monkeypatch, tmp_path):
     monkeypatch.delenv("VISION_WORK_DIR", raising=False)
+    # Must not depend on CHAMPION_MARGIN_MAP50_95 being unset or numeric either: a real
+    # .env's real value must never change which error this raises.
+    monkeypatch.delenv("CHAMPION_MARGIN_MAP50_95", raising=False)
     data_yaml_path = tmp_path / "data.yaml"
     data_yaml_path.write_text("path: x\n")
     with pytest.raises(SystemExit) as excinfo:
@@ -194,8 +197,11 @@ def test_main_wires_arguments_writes_champion_json_and_prints_json(
     monkeypatch.setattr(measure_noise_module, "measure_noise", fake_measure_noise)
     # main() builds its own allowed_roots from env vars (default_allowed_roots());
     # put tmp_path under VISION_DATA_DIR so champion_path, also under tmp_path,
-    # is allowed without needing champion.json at the real repo root.
+    # is allowed without needing champion.json at the real repo root. --margin is passed
+    # explicitly below, so any real CHAMPION_MARGIN_MAP50_95 is overridden regardless, but
+    # clear it too so this test's intent (the explicit --margin wins) is not accidental.
     monkeypatch.setenv("VISION_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("CHAMPION_MARGIN_MAP50_95", raising=False)
 
     data_yaml_path = tmp_path / "data.yaml"
     data_yaml_path.write_text("path: x\n")
@@ -234,6 +240,7 @@ def test_main_raises_when_the_margin_does_not_exceed_the_noise(tmp_path, monkeyp
 
     monkeypatch.setattr(measure_noise_module, "measure_noise", fake_measure_noise)
     monkeypatch.setenv("VISION_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("CHAMPION_MARGIN_MAP50_95", raising=False)
 
     data_yaml_path = tmp_path / "data.yaml"
     data_yaml_path.write_text("path: x\n")
@@ -272,6 +279,13 @@ def test_main_stdout_is_exactly_one_json_object_even_when_measure_noise_prints_n
 
     monkeypatch.setattr(measure_noise_module, "measure_noise", noisy_measure_noise)
     monkeypatch.setenv("VISION_DATA_DIR", str(tmp_path))
+    # This test passes no --margin, so main()'s own default (which reads
+    # CHAMPION_MARGIN_MAP50_95 straight from the environment) would otherwise pick up a
+    # real .env's real margin -- and a real margin exceeding this test's fake 0.01 noise
+    # floor is not guaranteed, so a real .env could make this test fail for a reason that
+    # has nothing to do with what it actually checks (the stdout/stderr split). Not testing
+    # the margin check here at all: clear it so main() applies no margin assertion.
+    monkeypatch.delenv("CHAMPION_MARGIN_MAP50_95", raising=False)
 
     data_yaml_path = tmp_path / "data.yaml"
     data_yaml_path.write_text("path: x\n")

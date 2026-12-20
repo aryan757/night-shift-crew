@@ -8,7 +8,10 @@ import {
   isClusterExhausted,
   isRepeatExperiment,
   readExperimentHistory,
+  readExperimentWorktree,
+  recordExperimentError,
   recordExperimentOutcome,
+  recordExperimentWorktreePath,
   recordProposedExperiment
 } from "../../src/checkpoint/experiment-history.js";
 
@@ -60,6 +63,86 @@ test("recordExperimentOutcome updates an existing entry's outcome in place", () 
 
 test("recordExperimentOutcome throws for an experimentId not in the history", () => {
   assert.throws(() => recordExperimentOutcome(historyPath, "missing", "accepted"), /No experiment history entry/);
+});
+
+test("recordExperimentOutcome writes a note only when one is given, leaving an existing note untouched otherwise", () => {
+  recordProposedExperiment(historyPath, {
+    experimentId: "exp-1",
+    catalogueEntryId: "imgsz",
+    settings: { imgsz: 640 },
+    targetClusterId: "false_positives",
+    rationale: "r"
+  });
+  recordExperimentOutcome(historyPath, "exp-1", "rejected", "fallback: no Tirion");
+  assert.equal(readExperimentHistory(historyPath)[0]!.note, "fallback: no Tirion");
+
+  recordExperimentOutcome(historyPath, "exp-1", "accepted");
+  assert.equal(readExperimentHistory(historyPath)[0]!.note, "fallback: no Tirion", "an omitted note leaves the existing one in place");
+});
+
+test("recordExperimentError updates an existing entry's outcome and note", () => {
+  recordProposedExperiment(historyPath, {
+    experimentId: "exp-1",
+    catalogueEntryId: "imgsz",
+    settings: { imgsz: 640 },
+    targetClusterId: "false_positives",
+    rationale: "r"
+  });
+  recordExperimentError(historyPath, "exp-1", "boom");
+
+  const history = readExperimentHistory(historyPath);
+  assert.equal(history.length, 1);
+  assert.equal(history[0]!.outcome, "rejected");
+  assert.equal(history[0]!.note, "error: boom");
+  assert.equal(history[0]!.catalogueEntryId, "imgsz", "the rest of the entry is left untouched");
+});
+
+test("recordExperimentError creates a minimal placeholder entry when none exists yet, never throwing", () => {
+  const entry = recordExperimentError(historyPath, "exp-never-proposed", "boom before any proposal");
+
+  assert.equal(entry.experimentId, "exp-never-proposed");
+  assert.equal(entry.outcome, "rejected");
+  assert.equal(entry.note, "error: boom before any proposal");
+
+  const history = readExperimentHistory(historyPath);
+  assert.equal(history.length, 1);
+  assert.equal(history[0]!.experimentId, "exp-never-proposed");
+});
+
+test("recordExperimentWorktreePath and readExperimentWorktree round-trip the path and mode", () => {
+  recordProposedExperiment(historyPath, {
+    experimentId: "exp-1",
+    catalogueEntryId: "imgsz",
+    settings: { imgsz: 640 },
+    targetClusterId: "false_positives",
+    rationale: "r"
+  });
+
+  assert.equal(readExperimentWorktree(historyPath, "exp-1"), undefined, "nothing recorded yet");
+
+  recordExperimentWorktreePath(historyPath, "exp-1", "/tmp/some/worktree", "tirion");
+  assert.deepEqual(readExperimentWorktree(historyPath, "exp-1"), {
+    worktreePath: "/tmp/some/worktree",
+    worktreeMode: "tirion"
+  });
+
+  // A retry overwrites it rather than appending a second record.
+  recordExperimentWorktreePath(historyPath, "exp-1", "/tmp/some/other-worktree", "fallback");
+  assert.deepEqual(readExperimentWorktree(historyPath, "exp-1"), {
+    worktreePath: "/tmp/some/other-worktree",
+    worktreeMode: "fallback"
+  });
+});
+
+test("recordExperimentWorktreePath throws for an experimentId not in the history", () => {
+  assert.throws(
+    () => recordExperimentWorktreePath(historyPath, "missing", "/tmp/x", "tirion"),
+    /No experiment history entry/
+  );
+});
+
+test("readExperimentWorktree returns undefined for an unknown experimentId", () => {
+  assert.equal(readExperimentWorktree(historyPath, "missing"), undefined);
 });
 
 test("isRepeatExperiment is true for an exact catalogueEntryId+settings match, regardless of outcome", () => {
