@@ -7,14 +7,19 @@
 
 import { execFileSync } from "node:child_process";
 
+import { getGhBin, getGitBin } from "../config/bins.js";
+
 export type GitRunFn = (repoDir: string, args: readonly string[]) => string;
 export type GhRunFn = (repoDir: string, args: readonly string[]) => string;
 
+// Resolved to an absolute, validated path (see config/bins.ts) before being passed to
+// execFileSync, so the OS's PATH lookup is never consulted at the point of the call
+// (SonarQube typescript:S4036).
 export const runGit: GitRunFn = (repoDir, args) =>
-  execFileSync("git", [...args], { cwd: repoDir, encoding: "utf8" });
+  execFileSync(getGitBin(), [...args], { cwd: repoDir, encoding: "utf8" });
 
 export const runGh: GhRunFn = (repoDir, args) =>
-  execFileSync("gh", [...args], { cwd: repoDir, encoding: "utf8" });
+  execFileSync(getGhBin(), [...args], { cwd: repoDir, encoding: "utf8" });
 
 /** Pushes `branch` from `repoDir` to `remote` (default `origin`), setting the upstream the first
  * time (`-u`) so a later resumed round's plain `git push` would also work. */
@@ -78,7 +83,7 @@ export function createPullRequest(
   ]);
   const url = output.trim().split("\n").pop() ?? "";
   const match = /\/pull\/(\d+)\s*$/.exec(url);
-  const number = match ? Number(match[1]) : NaN;
+  const number = match ? Number(match[1]) : Number.NaN;
   if (!Number.isInteger(number)) {
     throw new Error(`Could not parse a PR number from gh pr create's output: ${output}`);
   }

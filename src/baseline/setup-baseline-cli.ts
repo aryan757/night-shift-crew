@@ -4,7 +4,8 @@
  * like every other CLI entry point in this project.
  */
 
-import { requireEnv, getEnv } from "../config/env.js";
+import { getEnv, requireEnv } from "../config/env.js";
+import { getVisionPythonBin } from "../config/bins.js";
 import { runSetupBaseline } from "./setup-baseline.js";
 
 export class MissingCliEnvError extends Error {
@@ -23,7 +24,10 @@ function requiredEnv(name: string): string {
 }
 
 export function main(): number {
-  const pythonBin = requiredEnv("VISION_PYTHON");
+  // getVisionPythonBin() validates VISION_PYTHON is set to an absolute, existing, executable
+  // path, instead of a bare interpreter name the OS's PATH could resolve to anything
+  // (SonarQube typescript:S4036).
+  const pythonBin = getVisionPythonBin();
   const dataDir = requiredEnv("VISION_DATA_DIR");
   const workDir = requiredEnv("VISION_WORK_DIR");
   const marginRaw = requiredEnv("CHAMPION_MARGIN_MAP50_95");

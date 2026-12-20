@@ -84,8 +84,9 @@ function settingsEqual(
   a: Readonly<Record<string, unknown>>,
   b: Readonly<Record<string, unknown>>
 ): boolean {
-  const aKeys = Object.keys(a).sort();
-  const bKeys = Object.keys(b).sort();
+  const compareStrings = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
+  const aKeys = Object.keys(a).sort(compareStrings);
+  const bKeys = Object.keys(b).sort(compareStrings);
   if (aKeys.length !== bKeys.length || aKeys.some((key, index) => key !== bKeys[index])) {
     return false;
   }

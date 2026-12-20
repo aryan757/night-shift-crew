@@ -20,6 +20,8 @@
 
 import { execFileSync } from "node:child_process";
 
+import { getGitBin } from "../config/bins.js";
+
 /** The only path prefixes Tirion's diff may touch. Each is a directory prefix match: a path is
  * allowed when it equals the prefix or starts with `${prefix}/`. */
 export const ALLOWED_PATH_PREFIXES: readonly string[] = Object.freeze([
@@ -54,9 +56,10 @@ export type GitDiffNameOnlyFn = (repoDir: string, baseRef: string, headRef: stri
  * test passes a fake instead, so no test here needs a real git repository with two real branches. */
 export const runGitDiffNameOnly: GitDiffNameOnlyFn = (repoDir, baseRef, headRef) => {
   // --no-renames: a rename must show both its old and new path, never collapse to just the new
-  // one (see this module's docstring).
+  // one (see this module's docstring). getGitBin() resolves an absolute, validated path, so the
+  // OS's PATH lookup is never consulted at the point of the call (SonarQube typescript:S4036).
   const output = execFileSync(
-    "git",
+    getGitBin(),
     ["diff", "--no-renames", "--name-only", `${baseRef}...${headRef}`],
     { cwd: repoDir, encoding: "utf8" }
   );
@@ -94,9 +97,10 @@ export interface CommitWorktreeChangesResult {
 export type RunGitFn = (repoDir: string, args: readonly string[]) => string;
 
 /** Runs `git` with `args` in `repoDir` and returns its stdout. The real implementation
- * `execFileSync`s `git` directly; tests pass a fake instead. */
+ * `execFileSync`s `git` at its resolved, absolute path (`config/bins.ts`); tests pass a fake
+ * instead. */
 export const runGit: RunGitFn = (repoDir, args) =>
-  execFileSync("git", [...args], { cwd: repoDir, encoding: "utf8" });
+  execFileSync(getGitBin(), [...args], { cwd: repoDir, encoding: "utf8" });
 
 /** Stages every change in `repoDir`'s worktree, tracked or not (`git add -A`), commits it if
  * anything was staged, and confirms the worktree is clean afterward (`git status --porcelain`
