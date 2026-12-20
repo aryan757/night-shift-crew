@@ -96,6 +96,12 @@ Copy `.env.example` to `.env` and fill in what you need; every value is read
 lazily, so a command that doesn't touch a given integration runs fine
 without it set.
 
+`.env` is git-ignored and never committed. `npm run shift` and
+`npm run setup-baseline` load it automatically via Node's built-in
+`--env-file-if-exists=.env` (Node ≥22.9); a real environment variable
+already set still wins over anything `.env` sets. Nothing in this project
+ever prints or logs `.env`'s contents.
+
 - **Omega agents** — `OMEGA_MODEL`, a `provider:model` string (e.g.
   `anthropic:claude-opus-5-5` or `openai:gpt-4o-mini`). Omega's own
   `createProviderFromModel` reads the matching vendor API key straight from
