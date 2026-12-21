@@ -1,0 +1,562 @@
+[
+  {
+    "experimentId": "exp-1",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The baseline looks under-trained and the class-confusion gap suggests the model may need more optimization time to separate the two close classes before changing augmentation or loss weights.",
+    "proposedAt": "2026-12-21T07:58:10.069Z",
+    "outcome": "rejected",
+    "worktreePath": "/Users/aryan/Tirion/Worktrees/NightShift_Hackthon/exp-1",
+    "worktreeMode": "tirion"
+  },
+  {
+    "experimentId": "exp-2",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The baseline looks under-trained overall, and the class-asymmetry suggests the classifier may benefit from more optimization time before changing augmentation or loss weighting. Extending training is a high-leverage first step and may improve the weaker class-1 assignment without compounding other variables.",
+    "proposedAt": "2026-12-21T08:22:26.438Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-3",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "malignant_120-160_5+",
+    "rationale": "The model looks under-trained overall, and the weakest bucket is malignant large tumors with a class gap. Extending training is the highest-leverage first step to improve localization and class separation before tuning augmentation or losses.",
+    "proposedAt": "2026-12-21T08:22:36.186Z",
+    "outcome": "rejected",
+    "worktreePath": "/Users/aryan/Tirion/Worktrees/NightShift_Hackthon/exp-3",
+    "worktreeMode": "tirion"
+  },
+  {
+    "experimentId": "exp-4",
+    "catalogueEntryId": "optimizer_lr",
+    "settings": {
+      "lr0": 0.01,
+      "cos_lr": true
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "Val mAP is still low, which often means the baseline is under-optimized. Before fine-tuning augmentation, try a stronger optimization lever with cosine decay to improve convergence and reduce false positives.",
+    "proposedAt": "2026-12-21T08:51:41.064Z",
+    "outcome": "rejected",
+    "worktreePath": "/Users/aryan/Tirion/Worktrees/NightShift_Hackthon/exp-4",
+    "worktreeMode": "tirion"
+  },
+  {
+    "experimentId": "exp-5",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "The baseline is likely under-trained, and the hardest failure cluster is small malignant tumors where additional optimization time often yields the biggest gain before tuning augmentation details. Extending training is a strong first lever that can improve localization and class separation without changing model capacity or data distribution.",
+    "proposedAt": "2026-12-21T09:07:25.946Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-6",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The model shows a class-separation gap more consistent with under-training than a pure localization issue, so extending training is the highest-leverage next step before tuning augmentations. This targets the wrong_class cluster and may also help the weaker malignant mid-size detections by letting the classifier settle longer.",
+    "proposedAt": "2026-12-21T09:07:36.729Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-7",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The baseline looks under-trained and the class confusion is modest, so the highest-leverage first step is to give the model more optimization time before tuning augmentation or losses. Extending training to 50 epochs may improve class separation and downstream false positives without assuming a specific data-augmentation failure.",
+    "proposedAt": "2026-12-21T09:07:46.030Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-8",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The class gap is modest and the baseline may still be under-trained; extending training is a high-leverage first move that can improve class separation without changing data augmentation or loss balance.",
+    "proposedAt": "2026-12-21T09:07:55.219Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-9",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "Overall mAP is only moderate and the class gap suggests the model is still under-trained or not fully separating classes. Doubling the baseline training budget is the most direct next lever to improve class discrimination before tuning augmentations or loss weights.",
+    "proposedAt": "2026-12-21T09:08:04.752Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-10",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "The baseline looks under-trained, and the strongest general lever to reduce spurious detections is to give optimization more time before tuning finer augmentation or loss terms. Extending training should help the detector settle on more conservative objectness/class boundaries, which is most relevant to the false_positives cluster.",
+    "proposedAt": "2026-12-21T09:08:14.341Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-11",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The baseline looks under-trained and the class-wise gap suggests representation learning has not fully converged. Extending training is a strong first lever that can improve both class separation and mid-scale detection without narrowly overfitting to one augmentation choice.",
+    "proposedAt": "2026-12-21T09:08:23.885Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-12",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The baseline appears under-trained, and class confusion is still present. Extending training is the highest-priority global lever to improve class separation before tuning augmentation or loss weights.",
+    "proposedAt": "2026-12-21T09:08:33.063Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-13",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The baseline looks under-trained overall, and the class gap suggests the model may still be learning discriminative features between the two lesion classes. Doubling training length is a strong first lever to improve both classification separation and any downstream false-positive suppression before changing augmentation or loss weights.",
+    "proposedAt": "2026-12-21T09:08:42.333Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-14",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "The model looks under-trained rather than primarily augmentation-limited: overall mAP is decent but still leaves a gap, and the class gap suggests harder minority cases need more optimization time. Training longer is a high-leverage global lever and should be tried before fine-tuning augmentation details.",
+    "proposedAt": "2026-12-21T09:08:51.858Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-15",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The model looks under-trained overall, and the class gap suggests it may benefit first from more optimization rather than another augmentation tweak. Extending training beyond the 30-epoch baseline is a strong global lever that can improve class separation and reduce confusion between benign vs malignant cases.",
+    "proposedAt": "2026-12-21T09:09:01.264Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-16",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "The baseline looks under-trained, and false positives are the broadest problem hurting precision. Training longer is a high-value global lever that can improve convergence before trying narrower augmentation or loss tweaks.",
+    "proposedAt": "2026-12-21T09:09:10.690Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-17",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "The model looks under-trained and the hardest small-object malignant band is a likely recall bottleneck. Extending training is a high-leverage global lever that can improve convergence before spending budget on narrower augmentation tweaks.",
+    "proposedAt": "2026-12-21T09:09:20.295Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-18",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The model appears under-trained on class discrimination, and extending training is a strong first lever before fine-tuning augmentations. More epochs can improve separation between the two labels and may also reduce residual false positives by letting the classifier settle.",
+    "proposedAt": "2026-12-21T09:09:29.495Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-19",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "The baseline looks under-trained for the harder malignant small-object class gap, so extending training is a high-leverage first move that can improve feature separation and recall without narrowing the search to augmentation tweaks.",
+    "proposedAt": "2026-12-21T09:09:38.921Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-20",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The baseline looks under-trained, and class confusion is visible in the class mAP gap. Training longer is the highest-leverage global lever to improve feature separation before tuning augmentation or loss weights.",
+    "proposedAt": "2026-12-21T09:09:48.460Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-21",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The model looks under-trained and the class gap suggests it may need more optimization time to separate benign vs malignant patterns. Extending training is a strong early lever and can improve both classification consistency and precision without changing augmentation assumptions.",
+    "proposedAt": "2026-12-21T09:09:57.840Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-22",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The main signal is class confusion and the baseline may be under-trained at 30 epochs. Training longer is a high-leverage, low-risk first move that can improve class separation before trying more specialized augmentation or loss tweaks.",
+    "proposedAt": "2026-12-21T09:10:07.072Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-23",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "The baseline may be under-trained on the hardest small malignant lesions, so extending training is a high-value first lever before narrower augmentation tweaks. More epochs should help the detector fit rare small-object patterns and reduce missed detections in the malignant 40-80, 0-1 gt cm2 slice.",
+    "proposedAt": "2026-12-21T09:10:17.569Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-24",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The baseline looks under-trained and the main signal is class confusion between benign/malignant, so extending training is the highest-leverage first move before tuning augmentation or loss weights.",
+    "proposedAt": "2026-12-21T09:10:27.543Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-25",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "The model looks under-trained overall, with the malignant small-scale class lagging behind and class confusion still present. Extending training is a high-impact global lever that can improve feature learning before changing more specialized augmentations or loss weights.",
+    "proposedAt": "2026-12-21T09:10:37.823Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-26",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "The baseline looks under-trained, and the dominant issue is systemwide false positives with only moderate mAP. Extending training is the highest-leverage first move before finer augmentation tuning, and it may improve localization/class separation enough to reduce spurious detections across all clusters.",
+    "proposedAt": "2026-12-21T09:10:48.056Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-27",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The main issue is class confusion with only moderate overall mAP, which often improves when the detector is under-trained. Training longer is a strong global lever and may let class boundaries stabilize before trying narrower augmentation or loss tweaks.",
+    "proposedAt": "2026-12-21T09:10:58.508Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-28",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "The model looks under-trained overall, and false positives suggest it may benefit first from more optimization time before tweaking augmentation. Extending training to 50 epochs is a high-leverage global change that can improve precision and calibration without risking over-specific augmentation side effects.",
+    "proposedAt": "2026-12-21T09:11:08.640Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-29",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The class gap suggests the model is still underfit and not separating the two classes cleanly; extending training beyond the 30-epoch baseline is a high-leverage first move before tuning augmentation or loss weights.",
+    "proposedAt": "2026-12-21T09:11:18.892Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-30",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The model looks under-trained overall, and the class imbalance in performance suggests extra optimization time may help class separation before trying narrower augmentation or loss tweaks. Doubling epochs is a strong first lever and can improve both classification confidence and reduce mislabel-like errors without changing the data distribution.",
+    "proposedAt": "2026-12-21T09:11:28.917Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-31",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "The validation mAP50-95 is still low overall, suggesting the baseline may be under-trained. Training longer is the highest-leverage global lever to improve convergence and reduce residual false detections before narrowing in on class-specific tweaks.",
+    "proposedAt": "2026-12-21T09:11:39.081Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-32",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The baseline looks under-trained for a moderate mAP50-95 of 0.579, and class imbalance/confusion is more likely to improve with additional convergence before finer augmentation or loss tuning. Doubling training length is a strong global lever and may help the model separate benign vs malignant predictions more cleanly.",
+    "proposedAt": "2026-12-21T09:11:49.373Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-33",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "The baseline looks under-trained overall, and false positives are still a major source of error. Extending training to 60 epochs is a high-leverage global lever that may improve detector calibration and reduce spurious detections before spending budget on narrower augmentation tweaks.",
+    "proposedAt": "2026-12-21T09:11:59.458Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-34",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "The baseline looks under-trained overall, and the weakest performance is on the harder small-malignant subcluster. Extending training is a high-leverage first move that can improve feature separation and class-specific recall before tuning augmentation or loss weights.",
+    "proposedAt": "2026-12-21T09:12:09.974Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-35",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The model shows a modest class confusion gap and is likely under-trained at the 30-epoch baseline. Extending training is a high-leverage first move that can improve class separation before tuning augmentation or loss weights.",
+    "proposedAt": "2026-12-21T09:12:20.578Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-36",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The class confusion and only-moderate per-class mAP suggest the baseline may be under-trained, so extending training is a high-priority, low-risk lever before more specialized augmentation changes.",
+    "proposedAt": "2026-12-21T09:12:31.243Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-37",
+    "catalogueEntryId": "optimizer_lr",
+    "settings": {
+      "lr0": 0.01,
+      "cos_lr": true
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "A precision-heavy failure pattern often improves with a better optimization schedule before adding more augmentation. The baseline looks under-tuned, so I’d first try a slightly lower initial LR with cosine decay to stabilize training and reduce spurious detections.",
+    "proposedAt": "2026-12-21T09:12:41.327Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-38",
+    "catalogueEntryId": "optimizer_lr",
+    "settings": {
+      "lr0": 0.01,
+      "cos_lr": true
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The gap between classes suggests the model may be under-optimized rather than purely augmentation-limited. A moderate initial LR with cosine decay is a strong early lever that can improve class separation and convergence without changing data geometry.",
+    "proposedAt": "2026-12-21T09:12:51.592Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-39",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "The baseline looks somewhat under-trained and the remaining error is broad rather than class-specific, so giving the model more optimization time is a high-value first lever before tuning augmentations or loss weights. More epochs may improve calibration and reduce spurious detections, which should help the false-positive cluster.",
+    "proposedAt": "2026-12-21T09:13:01.828Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-40",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The class-wise gap suggests the model is still under-fitting the label distinction, so training longer is a high-value global lever to improve representation learning before tuning augmentations or losses.",
+    "proposedAt": "2026-12-21T09:13:12.131Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-41",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The class scores are close and overall performance looks underdeveloped, so a longer run is the most direct first lever to improve representation learning and class separation before tuning augmentations.",
+    "proposedAt": "2026-12-21T09:13:22.464Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-42",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The run looks under-trained, and the class gap suggests the model may benefit most from more optimization time before tweaking augmentations. Doubling epochs is a high-leverage global change that can improve separation between the two tumour classes and may also reduce spurious detections indirectly.",
+    "proposedAt": "2026-12-21T09:13:32.586Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-43",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The class imbalance in performance suggests the model may be under-trained on the weaker class, so extending training is a high-value first lever before tuning augmentation or loss weights.",
+    "proposedAt": "2026-12-21T09:13:42.304Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-44",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "malignant_120-160_5+",
+    "rationale": "The largest shared weakness is poor performance on large lesions, especially malignant_120-160_5+, and the baseline may simply be under-trained. Extending training is a high-priority global lever that can improve localization and class separation without changing augmentation assumptions first.",
+    "proposedAt": "2026-12-21T09:13:52.499Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-45",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The report suggests class-level confusion is the main issue, and the baseline may be under-trained. Extending training is the highest-priority global lever to improve class separation before tuning augmentation or loss weights.",
+    "proposedAt": "2026-12-21T09:14:02.993Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-46",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "The baseline appears under-trained overall, and the weakest cluster is the smallest malignant-lesion group with class confusion. Doubling epochs is a high-impact global lever that can improve feature learning for small, subtle lesions before resorting to augmentation or loss-tuning.",
+    "proposedAt": "2026-12-21T09:14:13.256Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-47",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 60
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The model looks moderately under-trained overall, and the class-confusion gap suggests it may benefit first from more optimization time before narrower augmentation tweaks. Doubling epochs is a high-leverage global move that can improve separation between classes and may also help the mid-scale malignant/benign cases.",
+    "proposedAt": "2026-12-21T09:14:23.537Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-48",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "The baseline looks under-trained and false positives remain high, so extending training is the most direct next lever to improve detector calibration before tuning augmentations or loss weights.",
+    "proposedAt": "2026-12-21T09:14:34.492Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-49",
+    "catalogueEntryId": "train_longer",
+    "settings": {
+      "epochs": 50
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "The model looks under-trained for the harder small-lesion cases, and validation mAP is still modest. Extending training is a high-leverage first move that can improve localization and class separation before spending capacity on augmentation changes.",
+    "proposedAt": "2026-12-21T09:14:45.976Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-50",
+    "catalogueEntryId": "optimizer_lr",
+    "settings": {
+      "lr0": 0.003,
+      "cos_lr": true
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "The baseline looks under-optimized with only moderate val mAP50-95 and precision-limiting false positives. A lower initial learning rate with cosine decay is a strong early lever to improve convergence and reduce overconfident spurious detections before changing augmentation.",
+    "proposedAt": "2026-12-21T09:14:55.923Z",
+    "outcome": "rejected"
+  }
+]

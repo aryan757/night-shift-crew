@@ -1,0 +1,242 @@
+2026-12-21T07:57:55.071Z shift started at 2026-12-21T07:57:55.070Z
+2026-12-21T07:57:55.073Z experiment exp-1: evaluator: evaluating the current champion on val
+2026-12-21T07:58:02.266Z experiment exp-1: analyst+planner: proposing one experiment
+2026-12-21T07:58:10.070Z experiment exp-1: planner: proposed "train_longer" targeting cluster "wrong_class"
+2026-12-21T07:58:10.071Z experiment exp-1: fixer: attempt 1/3
+2026-12-21T07:59:42.231Z experiment exp-1: fixer: tirion outcome "succeeded"
+2026-12-21T07:59:44.342Z experiment exp-1: local tests: passed
+2026-12-21T07:59:46.345Z experiment exp-1: reviewer: approve
+2026-12-21T07:59:46.346Z experiment exp-1: trainer: training (worktree-sourced; resumes from last.pt automatically if present)
+2026-12-21T08:22:06.035Z experiment exp-1: evaluator: evaluating this experiment's trained model on val
+2026-12-21T08:22:12.271Z experiment exp-1: judge: did not win (challenger 0.5523309191882864, delta -0.026358132835723636)
+2026-12-21T08:22:12.275Z experiment exp-2: evaluator: evaluating the current champion on val
+2026-12-21T08:22:17.521Z experiment exp-2: analyst+planner: proposing one experiment
+2026-12-21T08:22:17.567Z heartbeat
+2026-12-21T08:22:26.437Z experiment exp-2: planner: rejected (repeat_experiment)
+2026-12-21T08:22:26.440Z experiment exp-3: evaluator: evaluating the current champion on val
+2026-12-21T08:22:31.676Z experiment exp-3: analyst+planner: proposing one experiment
+2026-12-21T08:22:36.186Z experiment exp-3: planner: proposed "train_longer" targeting cluster "malignant_120-160_5+"
+2026-12-21T08:22:36.187Z experiment exp-3: fixer: attempt 1/3
+2026-12-21T08:23:56.075Z experiment exp-3: fixer: tirion outcome "succeeded"
+2026-12-21T08:23:58.152Z experiment exp-3: local tests: passed
+2026-12-21T08:24:00.166Z experiment exp-3: reviewer: approve
+2026-12-21T08:24:00.167Z experiment exp-3: trainer: training (worktree-sourced; resumes from last.pt automatically if present)
+2026-12-21T08:51:23.116Z experiment exp-3: evaluator: evaluating this experiment's trained model on val
+2026-12-21T08:51:29.436Z experiment exp-3: judge: did not win (challenger 0.5618696870911727, delta -0.01681936493283731)
+2026-12-21T08:51:29.441Z experiment exp-4: evaluator: evaluating the current champion on val
+2026-12-21T08:51:34.655Z experiment exp-4: analyst+planner: proposing one experiment
+2026-12-21T08:51:34.707Z heartbeat
+2026-12-21T08:51:41.065Z experiment exp-4: planner: proposed "optimizer_lr" targeting cluster "false_positives"
+2026-12-21T08:51:41.066Z experiment exp-4: fixer: attempt 1/3
+2026-12-21T08:52:59.867Z experiment exp-4: fixer: tirion outcome "succeeded"
+2026-12-21T08:53:01.966Z experiment exp-4: local tests: passed
+2026-12-21T08:53:05.861Z experiment exp-4: reviewer: approve
+2026-12-21T08:53:05.863Z experiment exp-4: trainer: training (worktree-sourced; resumes from last.pt automatically if present)
+2026-12-21T09:07:07.623Z experiment exp-4: evaluator: evaluating this experiment's trained model on val
+2026-12-21T09:07:13.941Z experiment exp-4: judge: did not win (challenger 0.5522317200035566, delta -0.026457332020453417)
+2026-12-21T09:07:13.945Z experiment exp-5: evaluator: evaluating the current champion on val
+2026-12-21T09:07:19.223Z experiment exp-5: analyst+planner: proposing one experiment
+2026-12-21T09:07:19.260Z heartbeat
+2026-12-21T09:07:25.945Z experiment exp-5: planner: rejected (repeat_experiment)
+2026-12-21T09:07:25.948Z experiment exp-6: evaluator: evaluating the current champion on val
+2026-12-21T09:07:31.142Z experiment exp-6: analyst+planner: proposing one experiment
+2026-12-21T09:07:36.728Z experiment exp-6: planner: rejected (repeat_experiment)
+2026-12-21T09:07:36.731Z experiment exp-7: evaluator: evaluating the current champion on val
+2026-12-21T09:07:41.969Z experiment exp-7: analyst+planner: proposing one experiment
+2026-12-21T09:07:46.029Z experiment exp-7: planner: rejected (repeat_experiment)
+2026-12-21T09:07:46.032Z experiment exp-8: evaluator: evaluating the current champion on val
+2026-12-21T09:07:51.308Z experiment exp-8: analyst+planner: proposing one experiment
+2026-12-21T09:07:55.218Z experiment exp-8: planner: rejected (repeat_experiment)
+2026-12-21T09:07:55.222Z experiment exp-9: evaluator: evaluating the current champion on val
+2026-12-21T09:08:00.503Z experiment exp-9: analyst+planner: proposing one experiment
+2026-12-21T09:08:04.752Z experiment exp-9: planner: rejected (repeat_experiment)
+2026-12-21T09:08:04.755Z experiment exp-10: evaluator: evaluating the current champion on val
+2026-12-21T09:08:10.052Z experiment exp-10: analyst+planner: proposing one experiment
+2026-12-21T09:08:14.340Z experiment exp-10: planner: rejected (repeat_experiment)
+2026-12-21T09:08:14.343Z experiment exp-11: evaluator: evaluating the current champion on val
+2026-12-21T09:08:19.537Z experiment exp-11: analyst+planner: proposing one experiment
+2026-12-21T09:08:23.884Z experiment exp-11: planner: rejected (repeat_experiment)
+2026-12-21T09:08:23.887Z experiment exp-12: evaluator: evaluating the current champion on val
+2026-12-21T09:08:29.109Z experiment exp-12: analyst+planner: proposing one experiment
+2026-12-21T09:08:33.061Z experiment exp-12: planner: rejected (repeat_experiment)
+2026-12-21T09:08:33.065Z experiment exp-13: evaluator: evaluating the current champion on val
+2026-12-21T09:08:38.309Z experiment exp-13: analyst+planner: proposing one experiment
+2026-12-21T09:08:42.332Z experiment exp-13: planner: rejected (repeat_experiment)
+2026-12-21T09:08:42.335Z experiment exp-14: evaluator: evaluating the current champion on val
+2026-12-21T09:08:47.518Z experiment exp-14: analyst+planner: proposing one experiment
+2026-12-21T09:08:51.857Z experiment exp-14: planner: rejected (repeat_experiment)
+2026-12-21T09:08:51.861Z experiment exp-15: evaluator: evaluating the current champion on val
+2026-12-21T09:08:57.128Z experiment exp-15: analyst+planner: proposing one experiment
+2026-12-21T09:09:01.263Z experiment exp-15: planner: rejected (repeat_experiment)
+2026-12-21T09:09:01.266Z experiment exp-16: evaluator: evaluating the current champion on val
+2026-12-21T09:09:06.507Z experiment exp-16: analyst+planner: proposing one experiment
+2026-12-21T09:09:10.689Z experiment exp-16: planner: rejected (repeat_experiment)
+2026-12-21T09:09:10.692Z experiment exp-17: evaluator: evaluating the current champion on val
+2026-12-21T09:09:15.934Z experiment exp-17: analyst+planner: proposing one experiment
+2026-12-21T09:09:20.294Z experiment exp-17: planner: rejected (repeat_experiment)
+2026-12-21T09:09:20.298Z experiment exp-18: evaluator: evaluating the current champion on val
+2026-12-21T09:09:25.513Z experiment exp-18: analyst+planner: proposing one experiment
+2026-12-21T09:09:29.494Z experiment exp-18: planner: rejected (repeat_experiment)
+2026-12-21T09:09:29.497Z experiment exp-19: evaluator: evaluating the current champion on val
+2026-12-21T09:09:34.819Z experiment exp-19: analyst+planner: proposing one experiment
+2026-12-21T09:09:38.920Z experiment exp-19: planner: rejected (repeat_experiment)
+2026-12-21T09:09:38.923Z experiment exp-20: evaluator: evaluating the current champion on val
+2026-12-21T09:09:44.226Z experiment exp-20: analyst+planner: proposing one experiment
+2026-12-21T09:09:48.460Z experiment exp-20: planner: rejected (repeat_experiment)
+2026-12-21T09:09:48.462Z experiment exp-21: evaluator: evaluating the current champion on val
+2026-12-21T09:09:53.682Z experiment exp-21: analyst+planner: proposing one experiment
+2026-12-21T09:09:57.839Z experiment exp-21: planner: rejected (repeat_experiment)
+2026-12-21T09:09:57.843Z experiment exp-22: evaluator: evaluating the current champion on val
+2026-12-21T09:10:03.002Z experiment exp-22: analyst+planner: proposing one experiment
+2026-12-21T09:10:07.072Z experiment exp-22: planner: rejected (repeat_experiment)
+2026-12-21T09:10:07.074Z experiment exp-23: evaluator: evaluating the current champion on val
+2026-12-21T09:10:13.159Z experiment exp-23: analyst+planner: proposing one experiment
+2026-12-21T09:10:17.568Z experiment exp-23: planner: rejected (repeat_experiment)
+2026-12-21T09:10:17.572Z experiment exp-24: evaluator: evaluating the current champion on val
+2026-12-21T09:10:23.483Z experiment exp-24: analyst+planner: proposing one experiment
+2026-12-21T09:10:27.542Z experiment exp-24: planner: rejected (repeat_experiment)
+2026-12-21T09:10:27.545Z experiment exp-25: evaluator: evaluating the current champion on val
+2026-12-21T09:10:33.437Z experiment exp-25: analyst+planner: proposing one experiment
+2026-12-21T09:10:37.822Z experiment exp-25: planner: rejected (repeat_experiment)
+2026-12-21T09:10:37.825Z experiment exp-26: evaluator: evaluating the current champion on val
+2026-12-21T09:10:43.839Z experiment exp-26: analyst+planner: proposing one experiment
+2026-12-21T09:10:48.055Z experiment exp-26: planner: rejected (repeat_experiment)
+2026-12-21T09:10:48.060Z experiment exp-27: evaluator: evaluating the current champion on val
+2026-12-21T09:10:54.163Z experiment exp-27: analyst+planner: proposing one experiment
+2026-12-21T09:10:58.507Z experiment exp-27: planner: rejected (repeat_experiment)
+2026-12-21T09:10:58.510Z experiment exp-28: evaluator: evaluating the current champion on val
+2026-12-21T09:11:04.556Z experiment exp-28: analyst+planner: proposing one experiment
+2026-12-21T09:11:08.639Z experiment exp-28: planner: rejected (repeat_experiment)
+2026-12-21T09:11:08.643Z experiment exp-29: evaluator: evaluating the current champion on val
+2026-12-21T09:11:14.516Z experiment exp-29: analyst+planner: proposing one experiment
+2026-12-21T09:11:18.891Z experiment exp-29: planner: rejected (repeat_experiment)
+2026-12-21T09:11:18.894Z experiment exp-30: evaluator: evaluating the current champion on val
+2026-12-21T09:11:24.806Z experiment exp-30: analyst+planner: proposing one experiment
+2026-12-21T09:11:28.916Z experiment exp-30: planner: rejected (repeat_experiment)
+2026-12-21T09:11:28.920Z experiment exp-31: evaluator: evaluating the current champion on val
+2026-12-21T09:11:34.807Z experiment exp-31: analyst+planner: proposing one experiment
+2026-12-21T09:11:39.079Z experiment exp-31: planner: rejected (repeat_experiment)
+2026-12-21T09:11:39.084Z experiment exp-32: evaluator: evaluating the current champion on val
+2026-12-21T09:11:45.048Z experiment exp-32: analyst+planner: proposing one experiment
+2026-12-21T09:11:49.372Z experiment exp-32: planner: rejected (repeat_experiment)
+2026-12-21T09:11:49.376Z experiment exp-33: evaluator: evaluating the current champion on val
+2026-12-21T09:11:55.390Z experiment exp-33: analyst+planner: proposing one experiment
+2026-12-21T09:11:59.457Z experiment exp-33: planner: rejected (repeat_experiment)
+2026-12-21T09:11:59.460Z experiment exp-34: evaluator: evaluating the current champion on val
+2026-12-21T09:12:05.534Z experiment exp-34: analyst+planner: proposing one experiment
+2026-12-21T09:12:09.972Z experiment exp-34: planner: rejected (repeat_experiment)
+2026-12-21T09:12:09.977Z experiment exp-35: evaluator: evaluating the current champion on val
+2026-12-21T09:12:16.207Z experiment exp-35: analyst+planner: proposing one experiment
+2026-12-21T09:12:19.264Z heartbeat
+2026-12-21T09:12:20.577Z experiment exp-35: planner: rejected (repeat_experiment)
+2026-12-21T09:12:20.581Z experiment exp-36: evaluator: evaluating the current champion on val
+2026-12-21T09:12:26.604Z experiment exp-36: analyst+planner: proposing one experiment
+2026-12-21T09:12:31.243Z experiment exp-36: planner: rejected (repeat_experiment)
+2026-12-21T09:12:31.246Z experiment exp-37: evaluator: evaluating the current champion on val
+2026-12-21T09:12:37.037Z experiment exp-37: analyst+planner: proposing one experiment
+2026-12-21T09:12:41.326Z experiment exp-37: planner: rejected (repeat_experiment)
+2026-12-21T09:12:41.330Z experiment exp-38: evaluator: evaluating the current champion on val
+2026-12-21T09:12:47.694Z experiment exp-38: analyst+planner: proposing one experiment
+2026-12-21T09:12:51.591Z experiment exp-38: planner: rejected (repeat_experiment)
+2026-12-21T09:12:51.595Z experiment exp-39: evaluator: evaluating the current champion on val
+2026-12-21T09:12:57.758Z experiment exp-39: analyst+planner: proposing one experiment
+2026-12-21T09:13:01.827Z experiment exp-39: planner: rejected (repeat_experiment)
+2026-12-21T09:13:01.833Z experiment exp-40: evaluator: evaluating the current champion on val
+2026-12-21T09:13:07.936Z experiment exp-40: analyst+planner: proposing one experiment
+2026-12-21T09:13:12.130Z experiment exp-40: planner: rejected (repeat_experiment)
+2026-12-21T09:13:12.134Z experiment exp-41: evaluator: evaluating the current champion on val
+2026-12-21T09:13:18.330Z experiment exp-41: analyst+planner: proposing one experiment
+2026-12-21T09:13:22.463Z experiment exp-41: planner: rejected (repeat_experiment)
+2026-12-21T09:13:22.467Z experiment exp-42: evaluator: evaluating the current champion on val
+2026-12-21T09:13:28.334Z experiment exp-42: analyst+planner: proposing one experiment
+2026-12-21T09:13:32.585Z experiment exp-42: planner: rejected (repeat_experiment)
+2026-12-21T09:13:32.589Z experiment exp-43: evaluator: evaluating the current champion on val
+2026-12-21T09:13:38.494Z experiment exp-43: analyst+planner: proposing one experiment
+2026-12-21T09:13:42.303Z experiment exp-43: planner: rejected (repeat_experiment)
+2026-12-21T09:13:42.309Z experiment exp-44: evaluator: evaluating the current champion on val
+2026-12-21T09:13:48.107Z experiment exp-44: analyst+planner: proposing one experiment
+2026-12-21T09:13:52.498Z experiment exp-44: planner: rejected (repeat_experiment)
+2026-12-21T09:13:52.502Z experiment exp-45: evaluator: evaluating the current champion on val
+2026-12-21T09:13:58.748Z experiment exp-45: analyst+planner: proposing one experiment
+2026-12-21T09:14:02.992Z experiment exp-45: planner: rejected (repeat_experiment)
+2026-12-21T09:14:02.996Z experiment exp-46: evaluator: evaluating the current champion on val
+2026-12-21T09:14:08.830Z experiment exp-46: analyst+planner: proposing one experiment
+2026-12-21T09:14:13.255Z experiment exp-46: planner: rejected (repeat_experiment)
+2026-12-21T09:14:13.260Z experiment exp-47: evaluator: evaluating the current champion on val
+2026-12-21T09:14:19.282Z experiment exp-47: analyst+planner: proposing one experiment
+2026-12-21T09:14:23.536Z experiment exp-47: planner: rejected (repeat_experiment)
+2026-12-21T09:14:23.539Z experiment exp-48: evaluator: evaluating the current champion on val
+2026-12-21T09:14:30.292Z experiment exp-48: analyst+planner: proposing one experiment
+2026-12-21T09:14:34.492Z experiment exp-48: planner: rejected (repeat_experiment)
+2026-12-21T09:14:34.495Z experiment exp-49: evaluator: evaluating the current champion on val
+2026-12-21T09:14:41.707Z experiment exp-49: analyst+planner: proposing one experiment
+2026-12-21T09:14:45.976Z experiment exp-49: planner: rejected (repeat_experiment)
+2026-12-21T09:14:45.980Z experiment exp-50: evaluator: evaluating the current champion on val
+2026-12-21T09:14:51.671Z experiment exp-50: analyst+planner: proposing one experiment
+2026-12-21T09:14:55.922Z experiment exp-50: planner: rejected (cluster_exhausted)
+2026-12-21T09:14:55.928Z the experiment cap (50) has been reached; heartbeating until the shift ends
+2026-12-21T09:17:19.272Z heartbeat
+2026-12-21T09:22:19.276Z heartbeat
+2026-12-21T09:27:19.279Z heartbeat
+2026-12-21T09:32:19.255Z heartbeat
+2026-12-21T09:37:19.259Z heartbeat
+2026-12-21T09:42:19.263Z heartbeat
+2026-12-21T09:47:19.273Z heartbeat
+2026-12-21T09:52:19.277Z heartbeat
+2026-12-21T09:57:19.282Z heartbeat
+2026-12-21T10:02:19.286Z heartbeat
+2026-12-21T10:07:19.292Z heartbeat
+2026-12-21T10:12:19.295Z heartbeat
+2026-12-21T10:17:19.299Z heartbeat
+2026-12-21T10:22:19.308Z heartbeat
+2026-12-21T10:27:19.313Z heartbeat
+2026-12-21T10:32:19.316Z heartbeat
+2026-12-21T10:37:19.321Z heartbeat
+2026-12-21T10:42:19.324Z heartbeat
+2026-12-21T10:47:19.328Z heartbeat
+2026-12-21T10:52:19.331Z heartbeat
+2026-12-21T10:57:19.335Z heartbeat
+2026-12-21T11:02:19.339Z heartbeat
+2026-12-21T11:07:19.342Z heartbeat
+2026-12-21T11:12:19.345Z heartbeat
+2026-12-21T11:17:19.347Z heartbeat
+2026-12-21T11:22:19.350Z heartbeat
+2026-12-21T11:27:19.354Z heartbeat
+2026-12-21T11:32:19.361Z heartbeat
+2026-12-21T11:37:19.365Z heartbeat
+2026-12-21T11:42:19.368Z heartbeat
+2026-12-21T11:47:19.371Z heartbeat
+2026-12-21T11:52:19.375Z heartbeat
+2026-12-21T11:57:19.378Z heartbeat
+2026-12-21T12:02:19.382Z heartbeat
+2026-12-21T12:07:19.385Z heartbeat
+2026-12-21T12:12:19.386Z heartbeat
+2026-12-21T12:17:19.390Z heartbeat
+2026-12-21T12:22:19.395Z heartbeat
+2026-12-21T12:27:19.397Z heartbeat
+2026-12-21T12:32:19.401Z heartbeat
+2026-12-21T12:37:19.405Z heartbeat
+2026-12-21T12:42:19.409Z heartbeat
+2026-12-21T12:47:19.413Z heartbeat
+2026-12-21T12:52:19.416Z heartbeat
+2026-12-21T12:57:19.421Z heartbeat
+2026-12-21T13:02:19.434Z heartbeat
+2026-12-21T13:07:19.432Z heartbeat
+2026-12-21T13:12:19.436Z heartbeat
+2026-12-21T13:17:19.437Z heartbeat
+2026-12-21T13:22:19.440Z heartbeat
+2026-12-21T13:27:19.443Z heartbeat
+2026-12-21T13:32:19.444Z heartbeat
+2026-12-21T13:37:19.447Z heartbeat
+2026-12-21T13:42:19.449Z heartbeat
+2026-12-21T13:47:19.414Z heartbeat
+2026-12-21T13:52:19.425Z heartbeat
+2026-12-21T13:57:19.422Z heartbeat
+2026-12-21T14:02:19.422Z heartbeat
+2026-12-21T14:07:19.438Z heartbeat
+2026-12-21T14:12:19.441Z heartbeat
+2026-12-21T14:17:19.441Z heartbeat
+2026-12-21T14:22:19.458Z heartbeat
+2026-12-21T14:27:19.459Z heartbeat
+2026-12-21T14:27:55.085Z reporter: writing the night's report
+2026-12-21T14:28:00.641Z shift ended after 6h 29m
