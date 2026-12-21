@@ -1,5 +1,7 @@
 # Night-Shift Vision Lab
 
+[![Quality gate](https://sonarcloud.io/api/project_badges/quality_gate?project=aryan757_night-shift-crew)](https://sonarcloud.io/summary/new_code?id=aryan757_night-shift-crew)
+
 A TypeScript (Omega) agent crew that, over one unattended night, improves a
 YOLO breast-tumour detector trained on the BUSI-WHU ultrasound dataset.
 Each night it diagnoses the detector's current failures, proposes and runs
