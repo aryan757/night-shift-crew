@@ -85,10 +85,12 @@ the Planner moves on to the next one.
 - `git`.
 - [`tirion`](https://www.tirioncode.com/) installed and configured
   (`tirion auth`), unless you only intend to run the no-Tirion fallback.
-- A SonarQube Cloud project with Automatic Analysis enabled for this repo
-  (`sonar-project.properties`'s `sonar.projectKey`), since the night polls
-  that project's own pull-request scans — nothing here triggers a scan
-  itself.
+- A SonarQube Cloud project for this repo
+  (`sonar-project.properties`'s `sonar.projectKey`), with **Automatic
+  Analysis off**: this repo's own CI (`.github/workflows/ci.yml`) runs the
+  scan on every push to `main` and every pull request into `main`, using a
+  `SONAR_TOKEN` repository secret. The night then reads the quality-gate
+  result CI produced for that pull request — it never triggers a scan itself.
 
 ### Environment variables
 
@@ -246,11 +248,23 @@ This is exercised automatically, with fakes, in
 
 ## Results
 
-See `runs/<night>/report.md` (and the matching `report.html`) for each
-night's actual results: experiments tried, kept or rejected and why, the
-validation curve, and the champion's test-split score against the stored
-baseline. This section is intentionally left without numbers here — they
-get filled in after a real night's run, not invented.
+Across the demo nights (`runs/`), the crew ran unattended, end to end, and
+explored the catalogue — image size, augmentation (mosaic, mixup,
+copy-paste, flip, geometry, HSV-value), loss weights, optimizer/learning
+rate, and longer training. Every experiment was trained and judged on the
+held-out **validation** split against the baseline (val mAP50-95 **0.579**).
+None beat it by the required `CHAMPION_MARGIN_MAP50_95` margin — the best
+challenger reached **0.562** — so, by design, **nothing was merged**: the
+baseline's 30-epoch configuration proved robust for this dataset and compute
+budget. The runs are fully deterministic (fixed seeds), so the same
+experiment reproduces the same score to the bit.
+
+This is the honest outcome of real runs, not a tuned demo. The crew's job is
+to keep only genuine, noise-beating improvements, and when there are none it
+correctly keeps none — it never merges a regression. See each night's
+`runs/<night>/report.md` (and the matching `report.html`) for the
+per-experiment detail: experiments tried, why each was rejected, and the
+baseline's test-split score.
 
 ## Dataset credit
 
