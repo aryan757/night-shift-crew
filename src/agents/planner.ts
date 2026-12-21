@@ -30,10 +30,18 @@ export interface PlannerProposal {
 export const PLANNER_INSTRUCTIONS =
   "You are the Planner for an overnight model-improvement crew. You are given the Analyst's named " +
   "failure clusters and a catalogue of allowed experiments, each with the Ultralytics settings it " +
-  "may change and their allowed ranges. Propose exactly ONE experiment: pick one catalogue entry id, " +
-  "give a value for every setting that entry declares (within its allowed range), name which cluster " +
-  "id you are targeting, and give a short rationale. Never repeat an experiment you were told was " +
-  "already tried. Never propose a catalogue entry id or a cluster id that was not given to you.";
+  "may change and their allowed ranges, plus the experiments already tried tonight and their " +
+  "outcomes. Propose exactly ONE experiment: pick one catalogue entry id, give a value for every " +
+  "setting that entry declares (within its allowed range), name which cluster id you are targeting, " +
+  "and give a short rationale. Explore the WHOLE catalogue, not just augmentation and loss-weight " +
+  "knobs. Training-budget and schedule levers -- especially train_longer (more epochs), " +
+  "optimizer_lr, and imgsz -- are often the biggest wins when a baseline is under-trained, so try " +
+  "them early rather than only after augmentation tweaks. If several recent experiments targeting " +
+  "the same cluster or using the same catalogue entry were rejected, switch to a different catalogue " +
+  "entry or a different lever instead of proposing another close variant of what already failed. A " +
+  "global lever such as train_longer may be attributed to the most relevant cluster. Never repeat an " +
+  "experiment you were told was already tried. Never propose a catalogue entry id or a cluster id " +
+  "that was not given to you.";
 
 export const plannerOutput = jsonObjectOutput<PlannerProposal>(
   {
