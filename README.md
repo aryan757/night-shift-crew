@@ -1,6 +1,34 @@
 # Night-Shift Vision Lab
 
-[![Quality gate](https://sonarcloud.io/api/project_badges/quality_gate?project=aryan757_night-shift-crew)](https://sonarcloud.io/summary/new_code?id=aryan757_night-shift-crew)
+[![SonarQube Quality gate](https://sonarcloud.io/api/project_badges/quality_gate?project=aryan757_night-shift-crew)](https://sonarcloud.io/summary/new_code?id=aryan757_night-shift-crew)
+[![CI](https://img.shields.io/github/actions/workflow/status/aryan757/night-shift-crew/ci.yml?branch=main&label=CI)](https://github.com/aryan757/night-shift-crew/actions)
+[![License: AGPL-3.0](https://img.shields.io/github/license/aryan757/night-shift-crew)](LICENSE)
+
+> An autonomous agent crew that spends the night trying to make a breast-tumour
+> detector better — and is honest in the morning about whether it managed to.
+
+![Sample BUSI-WHU ultrasound frames with their ground-truth tumour boxes: green boxes mark benign tumours, red boxes mark malignant ones](docs/dataset-preview.png)
+
+<sub>Sample frames from the **BUSI-WHU** ultrasound dataset with their
+ground-truth tumour boxes — **green = benign**, **red = malignant**. This is the
+labelled data the detector learns from and is scored against each night.</sub>
+
+### At a glance
+
+- **What it does** — every night, unattended, it tries to improve a YOLO
+  breast-tumour detector on ultrasound images, one training experiment at a
+  time, and keeps only changes that *genuinely* beat the current best model.
+- **How it decides** — a crew of agents (built on **Omega**) diagnoses the
+  detector's weakest point, **[Tirion](https://www.tirioncode.com/)** writes the
+  experiment code inside an isolated git worktree, and a change merges into
+  `main` **only** after local tests, an agent review, a code-only win/lose
+  judge, **and** a passing **[SonarQube Cloud](https://www.sonarsource.com/products/sonarqube/cloud/)**
+  quality gate (the green badge above).
+- **Crash-proof** — kill it mid-run and restart; it resumes the same night from
+  where it stopped (the "pull-the-plug" test).
+- **Honest by design** — across the real demo nights nothing beat the baseline
+  by the required margin, so, correctly, **nothing was merged**. The crew never
+  ships a regression. (Full numbers in [Results](#results).)
 
 A TypeScript (Omega) agent crew that, over one unattended night, improves a
 YOLO breast-tumour detector trained on the BUSI-WHU ultrasound dataset.
