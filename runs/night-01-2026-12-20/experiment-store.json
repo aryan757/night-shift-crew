@@ -1,0 +1,42 @@
+{
+  "exp-3": {
+    "tirion-attempt-1": {
+      "attempts": 1,
+      "done": false
+    },
+    "fixer_accepted": {
+      "attempts": 0,
+      "done": true
+    }
+  },
+  "exp-5": {
+    "tirion-attempt-1": {
+      "attempts": 1,
+      "done": false
+    },
+    "fixer_accepted": {
+      "attempts": 0,
+      "done": true
+    }
+  },
+  "exp-6": {
+    "tirion-attempt-1": {
+      "attempts": 1,
+      "done": false
+    },
+    "fixer_accepted": {
+      "attempts": 0,
+      "done": true
+    }
+  },
+  "exp-13": {
+    "tirion-attempt-1": {
+      "attempts": 1,
+      "done": false
+    },
+    "fixer_accepted": {
+      "attempts": 0,
+      "done": true
+    }
+  }
+}

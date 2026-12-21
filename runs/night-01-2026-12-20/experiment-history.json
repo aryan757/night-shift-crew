@@ -1,0 +1,248 @@
+[
+  {
+    "experimentId": "exp-1",
+    "catalogueEntryId": "loss_weights",
+    "settings": {
+      "box": 5,
+      "cls": 2.5
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "Target false positives by increasing classification pressure relative to box regression, which should help the model better separate tumour classes and suppress spurious detections.",
+    "proposedAt": "2026-12-20T16:43:18.987Z",
+    "outcome": "rejected",
+    "note": "error: train.trainer did not print one parseable JSON object to stdout: SyntaxError: Unexpected end of JSON input"
+  },
+  {
+    "experimentId": "exp-2",
+    "catalogueEntryId": "augment_mosaic",
+    "settings": {
+      "mosaic": 0.3,
+      "close_mosaic": 10
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "Moderate mosaic augmentation can improve robustness and reduce spurious detections from overfitting to local texture/context, while tapering it off near the end helps preserve localization quality.",
+    "proposedAt": "2026-12-20T16:43:29.520Z",
+    "outcome": "rejected",
+    "note": "error: train.trainer did not print one parseable JSON object to stdout: SyntaxError: Unexpected end of JSON input"
+  },
+  {
+    "experimentId": "exp-3",
+    "catalogueEntryId": "augment_mosaic",
+    "settings": {
+      "mosaic": 0.7,
+      "close_mosaic": 10
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "Mosaic can improve robustness and reduce spurious detections by exposing the model to more varied object-context combinations, while disabling it near the end helps refine localization and cut false positives.",
+    "proposedAt": "2026-12-20T16:43:39.411Z",
+    "outcome": "rejected",
+    "worktreePath": "/Users/aryan/Tirion/Worktrees/NightShift_Hackthon/exp-3",
+    "worktreeMode": "tirion"
+  },
+  {
+    "experimentId": "exp-4",
+    "catalogueEntryId": "loss_weights",
+    "settings": {
+      "box": 7,
+      "cls": 2
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "Increase classification emphasis relative to box regression to reduce spurious detections and improve precision, which should help the false_positive cluster.",
+    "proposedAt": "2026-12-20T17:00:02.431Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-5",
+    "catalogueEntryId": "loss_weights",
+    "settings": {
+      "box": 7.5,
+      "cls": 1.5
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The class-specific gap suggests misclassification is a key issue, so increasing the classification loss weight relative to box regression should push the model to separate the two classes more cleanly.",
+    "proposedAt": "2026-12-20T17:00:11.891Z",
+    "outcome": "rejected",
+    "worktreePath": "/Users/aryan/Tirion/Worktrees/NightShift_Hackthon/exp-5",
+    "worktreeMode": "tirion"
+  },
+  {
+    "experimentId": "exp-6",
+    "catalogueEntryId": "imgsz",
+    "settings": {
+      "imgsz": 768
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "A larger input size should help preserve fine lesion detail, which is likely important for the smallest malignant cases where class 1 is already weaker.",
+    "proposedAt": "2026-12-20T17:15:41.710Z",
+    "outcome": "rejected",
+    "worktreePath": "/Users/aryan/Tirion/Worktrees/NightShift_Hackthon/exp-6",
+    "worktreeMode": "tirion"
+  },
+  {
+    "experimentId": "exp-7",
+    "catalogueEntryId": "augment_mosaic",
+    "settings": {
+      "mosaic": 0.8,
+      "close_mosaic": 10
+    },
+    "targetClusterId": "false_positives",
+    "rationale": "High mosaic can improve robustness and reduce spurious detections by exposing the model to more varied context and object placements; tapering it off near the end helps preserve localization quality, which should help the false-positive-heavy cluster.",
+    "proposedAt": "2026-12-20T17:54:32.157Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-8",
+    "catalogueEntryId": "loss_weights",
+    "settings": {
+      "box": 0.02,
+      "cls": 2.5
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "Increase classification emphasis relative to box regression to reduce class confusion, which should directly address the observed wrong-class errors while keeping localization pressure minimal for this experiment.",
+    "proposedAt": "2026-12-20T17:54:44.521Z",
+    "outcome": "rejected",
+    "note": "error: train.trainer did not print one parseable JSON object to stdout: SyntaxError: Unexpected end of JSON input"
+  },
+  {
+    "experimentId": "exp-9",
+    "catalogueEntryId": "augment_copy_paste",
+    "settings": {
+      "copy_paste": 0.25
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "Copy-paste can increase exposure to small malignant lesions in varied contexts and may help the model localize harder very-small objects in the underperforming malignant 40-80 cm² bucket.",
+    "proposedAt": "2026-12-20T17:54:54.321Z",
+    "outcome": "rejected",
+    "note": "error: train.trainer did not print one parseable JSON object to stdout: SyntaxError: Unexpected end of JSON input"
+  },
+  {
+    "experimentId": "exp-10",
+    "catalogueEntryId": "augment_mosaic",
+    "settings": {
+      "mosaic": 0.7,
+      "close_mosaic": 10
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The main issue appears to be class confusion rather than missed detections, so stronger spatial context augmentation via mosaic may help the model learn more discriminative class cues and reduce misclassification between the two tumour classes.",
+    "proposedAt": "2026-12-20T17:55:04.410Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-11",
+    "catalogueEntryId": "imgsz",
+    "settings": {
+      "imgsz": 768
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "The weakest area is the smallest malignant lesions, which are likely benefiting from higher input resolution. Increasing image size should help preserve fine detail and improve small-object discrimination without changing other training factors.",
+    "proposedAt": "2026-12-20T17:55:14.019Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-12",
+    "catalogueEntryId": "loss_weights",
+    "settings": {
+      "box": 7,
+      "cls": 2
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The evidence suggests the main issue is class confusion rather than localization, so increasing the classification loss weight while keeping box loss moderately strong should push the model to separate benign vs malignant better, especially on the harder small-lesion cases.",
+    "proposedAt": "2026-12-20T17:55:23.593Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-13",
+    "catalogueEntryId": "augment_geometry",
+    "settings": {
+      "scale": 0.6,
+      "degrees": 18
+    },
+    "targetClusterId": "malignant_120-160_2-5",
+    "rationale": "Moderate geometric augmentation should improve robustness on the harder medium-large malignant cases, where lesion shape and orientation vary and misses are accumulating.",
+    "proposedAt": "2026-12-20T17:55:33.299Z",
+    "outcome": "rejected",
+    "worktreePath": "/Users/aryan/Tirion/Worktrees/NightShift_Hackthon/exp-13",
+    "worktreeMode": "tirion"
+  },
+  {
+    "experimentId": "exp-14",
+    "catalogueEntryId": "augment_mosaic",
+    "settings": {
+      "mosaic": 0.75,
+      "close_mosaic": 10
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "Small, hard-to-localize lesions should benefit from stronger context mixing and scale diversity early in training, while disabling mosaic near the end preserves localization quality.",
+    "proposedAt": "2026-12-20T18:10:28.860Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-15",
+    "catalogueEntryId": "loss_weights",
+    "settings": {
+      "box": 7.5,
+      "cls": 1.8
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "Increasing the classification loss weight should help the model separate the weaker class more effectively and reduce class confusion, which matches the observed class-wise mAP gap.",
+    "proposedAt": "2026-12-20T18:10:39.600Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-16",
+    "catalogueEntryId": "augment_mosaic",
+    "settings": {
+      "mosaic": 0.75,
+      "close_mosaic": 10
+    },
+    "targetClusterId": "benign_80-120_2-5",
+    "rationale": "Intermediate-sized benign lesions are prone to context-sensitive localization errors; stronger mosaic early in training can improve robustness to scale and surrounding anatomy, while disabling it in the last 10 epochs helps the model settle on cleaner spatial cues.",
+    "proposedAt": "2026-12-20T18:10:49.427Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-17",
+    "catalogueEntryId": "imgsz",
+    "settings": {
+      "imgsz": 768
+    },
+    "targetClusterId": "malignant_40-80_0-1",
+    "rationale": "The smallest malignant lesions are likely size-limited, so increasing training image resolution should help preserve tiny features and improve detection of this hardest cluster.",
+    "proposedAt": "2026-12-20T18:10:59.116Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-18",
+    "catalogueEntryId": "loss_weights",
+    "settings": {
+      "box": 0.05,
+      "cls": 2
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "Target the class confusion signal by increasing classification loss weight relative to box loss, which should push the model to separate the two classes more strongly and reduce wrong-class predictions without changing the data pipeline.",
+    "proposedAt": "2026-12-20T18:11:08.567Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-19",
+    "catalogueEntryId": "augment_flip",
+    "settings": {
+      "fliplr": 0.5
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The main issue looks like class confusion, so a moderate horizontal-flip probability may improve class robustness without overly distorting the data distribution.",
+    "proposedAt": "2026-12-20T18:11:17.406Z",
+    "outcome": "rejected"
+  },
+  {
+    "experimentId": "exp-20",
+    "catalogueEntryId": "augment_mixup",
+    "settings": {
+      "mixup": 0.15
+    },
+    "targetClusterId": "wrong_class",
+    "rationale": "The main error mode is class confusion rather than localization, so a modest amount of mixup may improve decision boundaries and reduce benign-vs-malignant overfitting without overly distorting small lesion appearance.",
+    "proposedAt": "2026-12-20T18:11:26.904Z",
+    "outcome": "rejected"
+  }
+]

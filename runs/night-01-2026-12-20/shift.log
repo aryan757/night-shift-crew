@@ -1,0 +1,169 @@
+2026-12-20T16:43:05.085Z shift started at 2026-12-20T16:43:05.083Z
+2026-12-20T16:43:05.086Z experiment exp-1: evaluator: evaluating the current champion on val
+2026-12-20T16:43:12.558Z experiment exp-1: analyst+planner: proposing one experiment
+2026-12-20T16:43:18.988Z experiment exp-1: planner: proposed "loss_weights" targeting cluster "false_positives"
+2026-12-20T16:43:18.989Z experiment exp-1: fixer: already accepted before a prior restart; skipping straight to training
+2026-12-20T16:43:18.989Z experiment exp-1: trainer: training (worktree-sourced; resumes from last.pt automatically if present)
+2026-12-20T16:43:18.990Z experiment exp-1: unexpected error, recording as lost and continuing: train.trainer did not print one parseable JSON object to stdout: SyntaxError: Unexpected end of JSON input
+2026-12-20T16:43:18.992Z experiment exp-2: evaluator: evaluating the current champion on val
+2026-12-20T16:43:25.199Z experiment exp-2: analyst+planner: proposing one experiment
+2026-12-20T16:43:29.521Z experiment exp-2: planner: proposed "augment_mosaic" targeting cluster "false_positives"
+2026-12-20T16:43:29.522Z experiment exp-2: fixer: already accepted before a prior restart; skipping straight to training
+2026-12-20T16:43:29.522Z experiment exp-2: trainer: training (worktree-sourced; resumes from last.pt automatically if present)
+2026-12-20T16:43:29.524Z experiment exp-2: unexpected error, recording as lost and continuing: train.trainer did not print one parseable JSON object to stdout: SyntaxError: Unexpected end of JSON input
+2026-12-20T16:43:29.525Z experiment exp-3: evaluator: evaluating the current champion on val
+2026-12-20T16:43:34.936Z experiment exp-3: analyst+planner: proposing one experiment
+2026-12-20T16:43:39.412Z experiment exp-3: planner: proposed "augment_mosaic" targeting cluster "false_positives"
+2026-12-20T16:43:39.413Z experiment exp-3: fixer: attempt 1/3
+2026-12-20T16:45:18.320Z experiment exp-3: fixer: tirion outcome "succeeded"
+2026-12-20T16:45:20.557Z experiment exp-3: local tests: passed
+2026-12-20T16:45:22.608Z experiment exp-3: reviewer: approve
+2026-12-20T16:45:22.609Z experiment exp-3: trainer: training (worktree-sourced; resumes from last.pt automatically if present)
+2026-12-20T16:59:42.076Z experiment exp-3: evaluator: evaluating this experiment's trained model on val
+2026-12-20T16:59:48.200Z experiment exp-3: judge: did not win (challenger 0.5568987400819803, delta -0.02179031194202974)
+2026-12-20T16:59:48.203Z experiment exp-4: evaluator: evaluating the current champion on val
+2026-12-20T16:59:53.416Z experiment exp-4: analyst+planner: proposing one experiment
+2026-12-20T16:59:53.447Z heartbeat
+2026-12-20T17:00:02.430Z experiment exp-4: planner: rejected (cluster_exhausted)
+2026-12-20T17:00:02.434Z experiment exp-5: evaluator: evaluating the current champion on val
+2026-12-20T17:00:07.578Z experiment exp-5: analyst+planner: proposing one experiment
+2026-12-20T17:00:11.892Z experiment exp-5: planner: proposed "loss_weights" targeting cluster "wrong_class"
+2026-12-20T17:00:11.893Z experiment exp-5: fixer: attempt 1/3
+2026-12-20T17:01:28.254Z experiment exp-5: fixer: tirion outcome "succeeded"
+2026-12-20T17:01:30.305Z experiment exp-5: local tests: passed
+2026-12-20T17:01:32.131Z experiment exp-5: reviewer: approve
+2026-12-20T17:01:32.133Z experiment exp-5: trainer: training (worktree-sourced; resumes from last.pt automatically if present)
+2026-12-20T17:15:23.274Z experiment exp-5: evaluator: evaluating this experiment's trained model on val
+2026-12-20T17:15:29.398Z experiment exp-5: judge: did not win (challenger 0.5487858870858456, delta -0.02990316493816436)
+2026-12-20T17:15:29.401Z experiment exp-6: evaluator: evaluating the current champion on val
+2026-12-20T17:15:34.569Z experiment exp-6: analyst+planner: proposing one experiment
+2026-12-20T17:15:34.610Z heartbeat
+2026-12-20T17:15:41.711Z experiment exp-6: planner: proposed "imgsz" targeting cluster "malignant_40-80_0-1"
+2026-12-20T17:15:41.712Z experiment exp-6: fixer: attempt 1/3
+2026-12-20T17:16:58.471Z experiment exp-6: fixer: tirion outcome "succeeded"
+2026-12-20T17:17:00.632Z experiment exp-6: local tests: passed
+2026-12-20T17:17:04.840Z experiment exp-6: reviewer: approve
+2026-12-20T17:17:04.842Z experiment exp-6: trainer: training (worktree-sourced; resumes from last.pt automatically if present)
+2026-12-20T17:54:10.701Z experiment exp-6: evaluator: evaluating this experiment's trained model on val
+2026-12-20T17:54:19.164Z experiment exp-6: judge: did not win (challenger 0.5572260175705293, delta -0.021463034453480745)
+2026-12-20T17:54:19.173Z experiment exp-7: evaluator: evaluating the current champion on val
+2026-12-20T17:54:25.056Z experiment exp-7: analyst+planner: proposing one experiment
+2026-12-20T17:54:25.153Z heartbeat
+2026-12-20T17:54:32.157Z experiment exp-7: planner: rejected (cluster_exhausted)
+2026-12-20T17:54:32.160Z experiment exp-8: evaluator: evaluating the current champion on val
+2026-12-20T17:54:37.721Z experiment exp-8: analyst+planner: proposing one experiment
+2026-12-20T17:54:44.524Z experiment exp-8: planner: proposed "loss_weights" targeting cluster "wrong_class"
+2026-12-20T17:54:44.526Z experiment exp-8: fixer: already accepted before a prior restart; skipping straight to training
+2026-12-20T17:54:44.526Z experiment exp-8: trainer: training (worktree-sourced; resumes from last.pt automatically if present)
+2026-12-20T17:54:44.529Z experiment exp-8: unexpected error, recording as lost and continuing: train.trainer did not print one parseable JSON object to stdout: SyntaxError: Unexpected end of JSON input
+2026-12-20T17:54:44.533Z experiment exp-9: evaluator: evaluating the current champion on val
+2026-12-20T17:54:49.808Z experiment exp-9: analyst+planner: proposing one experiment
+2026-12-20T17:54:54.322Z experiment exp-9: planner: proposed "augment_copy_paste" targeting cluster "malignant_40-80_0-1"
+2026-12-20T17:54:54.324Z experiment exp-9: fixer: already accepted before a prior restart; skipping straight to training
+2026-12-20T17:54:54.324Z experiment exp-9: trainer: training (worktree-sourced; resumes from last.pt automatically if present)
+2026-12-20T17:54:54.326Z experiment exp-9: unexpected error, recording as lost and continuing: train.trainer did not print one parseable JSON object to stdout: SyntaxError: Unexpected end of JSON input
+2026-12-20T17:54:54.327Z experiment exp-10: evaluator: evaluating the current champion on val
+2026-12-20T17:54:59.804Z experiment exp-10: analyst+planner: proposing one experiment
+2026-12-20T17:55:04.409Z experiment exp-10: planner: rejected (repeat_experiment)
+2026-12-20T17:55:04.414Z experiment exp-11: evaluator: evaluating the current champion on val
+2026-12-20T17:55:09.629Z experiment exp-11: analyst+planner: proposing one experiment
+2026-12-20T17:55:14.018Z experiment exp-11: planner: rejected (repeat_experiment)
+2026-12-20T17:55:14.022Z experiment exp-12: evaluator: evaluating the current champion on val
+2026-12-20T17:55:19.197Z experiment exp-12: analyst+planner: proposing one experiment
+2026-12-20T17:55:23.592Z experiment exp-12: planner: rejected (repeat_experiment)
+2026-12-20T17:55:23.596Z experiment exp-13: evaluator: evaluating the current champion on val
+2026-12-20T17:55:28.834Z experiment exp-13: analyst+planner: proposing one experiment
+2026-12-20T17:55:33.300Z experiment exp-13: planner: proposed "augment_geometry" targeting cluster "malignant_120-160_2-5"
+2026-12-20T17:55:33.301Z experiment exp-13: fixer: attempt 1/3
+2026-12-20T17:55:53.228Z experiment exp-13: fixer: tirion outcome "unavailable"
+2026-12-20T17:55:53.231Z experiment exp-13: fixer: tirion reports a quota/usage-limit condition; backing off 2000ms, then switching to the no-Tirion fallback
+2026-12-20T17:55:57.329Z experiment exp-13: local tests: passed
+2026-12-20T17:55:59.644Z experiment exp-13: reviewer: approve
+2026-12-20T17:55:59.646Z experiment exp-13: trainer: training (worktree-sourced; resumes from last.pt automatically if present)
+2026-12-20T18:10:11.982Z experiment exp-13: evaluator: evaluating this experiment's trained model on val
+2026-12-20T18:10:17.529Z experiment exp-13: judge: did not win (challenger 0.5389864417437977, delta -0.03970261028021227)
+2026-12-20T18:10:17.532Z experiment exp-14: evaluator: evaluating the current champion on val
+2026-12-20T18:10:22.585Z experiment exp-14: analyst+planner: proposing one experiment
+2026-12-20T18:10:22.605Z heartbeat
+2026-12-20T18:10:28.859Z experiment exp-14: planner: rejected (cluster_exhausted)
+2026-12-20T18:10:28.862Z experiment exp-15: evaluator: evaluating the current champion on val
+2026-12-20T18:10:33.936Z experiment exp-15: analyst+planner: proposing one experiment
+2026-12-20T18:10:39.598Z experiment exp-15: planner: rejected (cluster_exhausted)
+2026-12-20T18:10:39.603Z experiment exp-16: evaluator: evaluating the current champion on val
+2026-12-20T18:10:44.751Z experiment exp-16: analyst+planner: proposing one experiment
+2026-12-20T18:10:49.426Z experiment exp-16: planner: rejected (repeat_experiment)
+2026-12-20T18:10:49.430Z experiment exp-17: evaluator: evaluating the current champion on val
+2026-12-20T18:10:54.516Z experiment exp-17: analyst+planner: proposing one experiment
+2026-12-20T18:10:59.115Z experiment exp-17: planner: rejected (repeat_experiment)
+2026-12-20T18:10:59.120Z experiment exp-18: evaluator: evaluating the current champion on val
+2026-12-20T18:11:04.341Z experiment exp-18: analyst+planner: proposing one experiment
+2026-12-20T18:11:08.566Z experiment exp-18: planner: rejected (cluster_exhausted)
+2026-12-20T18:11:08.570Z experiment exp-19: evaluator: evaluating the current champion on val
+2026-12-20T18:11:13.675Z experiment exp-19: analyst+planner: proposing one experiment
+2026-12-20T18:11:17.405Z experiment exp-19: planner: rejected (cluster_exhausted)
+2026-12-20T18:11:17.409Z experiment exp-20: evaluator: evaluating the current champion on val
+2026-12-20T18:11:22.490Z experiment exp-20: analyst+planner: proposing one experiment
+2026-12-20T18:11:26.903Z experiment exp-20: planner: rejected (cluster_exhausted)
+2026-12-20T18:11:26.906Z the experiment cap (20) has been reached; heartbeating until the shift ends
+2026-12-20T18:15:22.607Z heartbeat
+2026-12-20T18:20:22.582Z heartbeat
+2026-12-20T18:25:22.583Z heartbeat
+2026-12-20T18:30:22.585Z heartbeat
+2026-12-20T18:35:22.605Z heartbeat
+2026-12-20T18:40:22.611Z heartbeat
+2026-12-20T18:45:22.612Z heartbeat
+2026-12-20T18:50:22.613Z heartbeat
+2026-12-20T18:55:22.628Z heartbeat
+2026-12-20T19:00:22.630Z heartbeat
+2026-12-20T19:05:22.632Z heartbeat
+2026-12-20T19:10:22.645Z heartbeat
+2026-12-20T19:15:22.647Z heartbeat
+2026-12-20T19:20:22.650Z heartbeat
+2026-12-20T19:25:22.660Z heartbeat
+2026-12-20T19:30:22.662Z heartbeat
+2026-12-20T19:35:22.666Z heartbeat
+2026-12-20T19:40:22.672Z heartbeat
+2026-12-20T19:45:22.676Z heartbeat
+2026-12-20T19:50:22.677Z heartbeat
+2026-12-20T19:55:22.681Z heartbeat
+2026-12-20T20:00:22.685Z heartbeat
+2026-12-20T20:05:22.687Z heartbeat
+2026-12-20T20:10:22.691Z heartbeat
+2026-12-20T20:15:22.694Z heartbeat
+2026-12-20T20:20:22.698Z heartbeat
+2026-12-20T20:25:22.701Z heartbeat
+2026-12-20T20:30:22.702Z heartbeat
+2026-12-20T20:35:22.706Z heartbeat
+2026-12-20T20:40:22.710Z heartbeat
+2026-12-20T20:45:22.709Z heartbeat
+2026-12-20T20:50:22.711Z heartbeat
+2026-12-20T20:55:22.714Z heartbeat
+2026-12-20T21:00:22.714Z heartbeat
+2026-12-20T21:05:22.716Z heartbeat
+2026-12-20T21:10:22.719Z heartbeat
+2026-12-20T21:15:22.721Z heartbeat
+2026-12-20T21:20:22.724Z heartbeat
+2026-12-20T21:25:22.728Z heartbeat
+2026-12-20T21:30:22.730Z heartbeat
+2026-12-20T21:35:22.732Z heartbeat
+2026-12-20T21:40:22.735Z heartbeat
+2026-12-20T21:45:22.738Z heartbeat
+2026-12-20T21:50:22.737Z heartbeat
+2026-12-20T21:55:22.739Z heartbeat
+2026-12-20T22:00:22.743Z heartbeat
+2026-12-20T22:05:22.742Z heartbeat
+2026-12-20T22:10:22.744Z heartbeat
+2026-12-20T22:15:22.747Z heartbeat
+2026-12-20T22:20:22.746Z heartbeat
+2026-12-20T22:25:22.749Z heartbeat
+2026-12-20T22:30:22.749Z heartbeat
+2026-12-20T22:35:22.749Z heartbeat
+2026-12-20T22:40:22.751Z heartbeat
+2026-12-20T22:45:22.753Z heartbeat
+2026-12-20T22:50:22.755Z heartbeat
+2026-12-20T22:55:22.756Z heartbeat
+2026-12-20T23:00:22.758Z heartbeat
+2026-12-20T23:05:22.761Z heartbeat
+2026-12-20T23:10:22.762Z heartbeat
+2026-12-20T23:13:05.140Z reporter: writing the night's report
+2026-12-20T23:13:10.594Z shift ended after 6h 30m
